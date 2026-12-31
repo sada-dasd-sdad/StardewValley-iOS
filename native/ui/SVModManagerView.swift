@@ -490,7 +490,7 @@ struct SVModManagerView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SVNavStack {
             VStack(spacing: 0) {
                 Picker("功能分区", selection: $selectedTab) {
                     Text("模组管理 (\(store.mods.count))").tag(0)
@@ -1476,6 +1476,20 @@ struct SVNexusWebViewPublic: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.parent.onProgress("下载失败: \(error.localizedDescription)")
             }
+        }
+    }
+}
+
+// MARK: - iOS 15 compatible navigation container (NavigationStack is iOS 16+)
+struct SVNavStack<Content: View>: View {
+    private let content: () -> Content
+    init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            NavigationStack { content() }
+        } else {
+            NavigationView { content() }
+                .navigationViewStyle(.stack)
         }
     }
 }

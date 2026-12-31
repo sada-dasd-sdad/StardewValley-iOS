@@ -7,7 +7,7 @@ NET_VERSION="${NET_VERSION:-9.0.22}"
 SKIA_VERSION="${SKIA_VERSION:-2.88.9}"
 SMAPI_VERSION="${SMAPI_VERSION:-4.5.2}"
 BRIDGE_VERSION="${BRIDGE_VERSION:-dev}"
-MIN_IOS="16.0"
+MIN_IOS="15.0"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$ROOT/work/ios-build"

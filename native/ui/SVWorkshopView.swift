@@ -651,7 +651,7 @@ struct SVWorkshopTabView: View {
             SVWorkshopDetailSheet(initialMod: mod, client: client, store: store)
         }
         .sheet(isPresented: $showWebFallback) {
-            NavigationStack {
+            SVNavStack {
                 SVNexusBrowserTab(store: store)
                     .navigationTitle("N网网页直连（自动抓直链多线程加速）")
                     .navigationBarTitleDisplayMode(.inline)
@@ -838,7 +838,7 @@ private struct SVWorkshopDescriptionReaderSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        SVNavStack {
             VStack(spacing: 0) {
                 if copied {
                     Text("✅ 已复制全文到剪贴板（长按任意英文段落可直接调用系统「翻译」）")
@@ -913,7 +913,7 @@ private struct SVWorkshopDetailSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SVNavStack {
             List {
                 // Header cover + metadata
                 Section {
@@ -1186,7 +1186,7 @@ private struct SVWorkshopDetailSheet: View {
         // Free account Slow Download web sheet -> intercepts CDN link into the same multi-stream downloader!
         .sheet(isPresented: Binding(get: { webDownloadURL != nil }, set: { if !$0 { webDownloadURL = nil } })) {
             if let u = webDownloadURL {
-                NavigationStack {
+                SVNavStack {
                     SVDirectWebDownloadSheet(
                         url: u,
                         mod: mod,
@@ -1422,7 +1422,7 @@ struct SVMultiStreamDownloadSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        SVNavStack {
             VStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(modTitle)

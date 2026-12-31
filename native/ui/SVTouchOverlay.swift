@@ -1408,7 +1408,7 @@ struct SVAddControlSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        SVNavStack {
             VStack(spacing: 8) {
                 Picker("模式", selection: $tab) {
                     Text("快捷添加").tag(0)
@@ -1672,7 +1672,7 @@ struct SVEditControlSheet: View {
         let keys = SVKeyCatalog.allKeyboardKeys
         let mods = SVKeyCatalog.modifiers
 
-        NavigationStack {
+        SVNavStack {
             Form {
                 if !draft.isMovementControl {
                     Section("外观与文字") {

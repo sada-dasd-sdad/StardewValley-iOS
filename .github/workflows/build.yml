@@ -76,7 +76,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release download mono-v9.0.22-prebuilt -p "mono-osx-arm64.tar.gz" -D /tmp 2>/dev/null; then
+          if curl -fsSL --retry 5 -o /tmp/mono-osx-arm64.tar.gz "https://github.com/123huaiyy/StardewValley-iOS/releases/download/mono-v9.0.22-prebuilt/mono-osx-arm64.tar.gz"; then
             mkdir -p mono-out
             tar -xzf /tmp/mono-osx-arm64.tar.gz -C mono-out
             echo "hit=true" >> "$GITHUB_OUTPUT"
@@ -99,7 +99,7 @@ jobs:
 
   ios-build:
     needs: [harmony, managed]
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -117,7 +117,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release download mono-v9.0.22-prebuilt -p "mono-ios-arm64.tar.gz" -D /tmp 2>/dev/null; then
+          if curl -fsSL --retry 5 -o /tmp/mono-ios-arm64.tar.gz "https://github.com/123huaiyy/StardewValley-iOS/releases/download/mono-v9.0.22-prebuilt/mono-ios-arm64.tar.gz"; then
             mkdir -p mono-out
             tar -xzf /tmp/mono-ios-arm64.tar.gz -C mono-out
             echo "hit=true" >> "$GITHUB_OUTPUT"

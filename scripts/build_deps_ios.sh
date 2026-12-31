@@ -7,7 +7,7 @@ OUT="$(mkdir -p "$1" && cd "$1" && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-MIN_IOS="${MIN_IOS:-16.0}"
+MIN_IOS="${MIN_IOS:-15.0}"
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
 
