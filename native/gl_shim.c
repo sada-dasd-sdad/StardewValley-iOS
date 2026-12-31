@@ -304,7 +304,7 @@ uint8_t sv_gl_choose_downsample_scale_for_mode(int quality_mode, int width, int 
     uint64_t rgba8_bytes = (uint64_t)width * (uint64_t)height * 4ULL;
 
     if (quality_mode == 1) {
-        // Mode 1: Ultra Lossless / Full 1x HD — only 2x-downscale giant >= 32 MB sheets under true OOM emergency.
+        // Mode 1: Ultra Lossless / Full 1x HD - only 2x-downscale giant >= 32 MB sheets under true OOM emergency.
         if (avail_mb > 0 && avail_mb < 1000 && rgba8_bytes >= (32ULL * 1024ULL * 1024ULL))
             return 2;
         return 1;
@@ -354,13 +354,10 @@ int sv_gl_should_compress_etc2_for_mode(int quality_mode, int startup_complete, 
         return 0;
 
     if (quality_mode == 1) {
-        // Mode 1: Ultra Lossless — keep <= 8 MB textures (all characters, UI, and medium HD portraits)
-        // in lossless RGBA8 while RAM is comfortable; compress > 8 MB sheets at 1x full HD ETC2.
-        if ((avail_mb == 0 || avail_mb >= 1800) && live_raw_mb < 1200)
-            return (rgba8_bytes > (8ULL * 1024ULL * 1024ULL)) ? 1 : 0;
-        if ((avail_mb == 0 || avail_mb >= 1200) && live_raw_mb < 700)
-            return (rgba8_bytes >= (512ULL * 1024ULL)) ? 1 : 0;
-        return (rgba8_bytes >= (128ULL * 1024ULL)) ? 1 : 0;
+        // Mode 1: Ultra Lossless - never ETC2-compress any texture (prevents gradient banding
+        // and alpha halos). Only the hardware GL_MAX_TEXTURE_SIZE guard above may force ETC2.
+        (void)startup_complete; (void)avail_mb; (void)live_raw_mb; (void)rgba8_bytes;
+        return 0;
     }
 
     if (quality_mode == 2) {
@@ -1970,7 +1967,7 @@ static uint64_t g_vram_last_logged_mb = 0;
 static uint32_t g_vram_compressed_count = 0;
 static uint32_t g_vram_cache_hits = 0;
 static _Atomic int g_startup_complete = 0;
-static _Atomic int g_tex_quality_mode = 0; // 0=HD 1x (default), 1=Ultra Lossless, 2=Memory Saver
+static _Atomic int g_tex_quality_mode = 1; // 0=HD 1x, 1=Ultra Lossless (lossless default), 2=Memory Saver
 static _Atomic int g_max_tex_size = 0;
 static _Atomic int g_max_samples = 0;
 static _Atomic int g_auto_repair_shaders = 1;
@@ -2004,7 +2001,7 @@ void sv_gl_set_startup_complete(int complete) {
 
 __attribute__((visibility("default")))
 void sv_gl_set_texture_quality_mode(int mode) {
-    if (mode < 0 || mode > 2) mode = 0;
+    if (mode < 0 || mode > 2) mode = 1;
     atomic_store(&g_tex_quality_mode, mode);
 }
 

@@ -152,7 +152,12 @@ final class SVOverlayState: ObservableObject {
     // 0=HD 1x (Lossless fonts + lossless pixel sprites + 1x HD portraits, default),
     // 1=Ultra Lossless (<=8MB lossless RGBA8 + 1x HD sheets), 2=Memory Saver (500+ mod packs)
     @Published var textureQualityMode: Int = 1 {
-        didSet { saveConfig() }
+        didSet {
+            if !isLoadingConfig {
+                sv_gl_set_texture_quality_mode(Int32(textureQualityMode))
+            }
+            saveConfig()
+        }
     }
     // Live view/UI scale presets (applied immediately without restart):
     // 0=Auto, 1=Large/Close, 2=Handheld, 3=Wide, 4=UltraWide/PC, 5=Custom sliders
@@ -196,6 +201,7 @@ final class SVOverlayState: ObservableObject {
         sv_touch_set_target_fps_mode(Int32(targetFpsMode))
         sv_touch_set_auto_thermal_guard(autoThermalGuard ? 1 : 0)
         sv_touch_set_render_resolution_mode(Int32(renderResolutionMode))
+        sv_gl_set_texture_quality_mode(Int32(textureQualityMode))
         sv_touch_set_view_scale_preset(Int32(viewScalePreset), Float(customZoomLevel), Float(customUiScale))
         NotificationCenter.default.addObserver(
             forName: UIApplication.willResignActiveNotification,

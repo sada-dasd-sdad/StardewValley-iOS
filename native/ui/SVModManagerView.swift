@@ -895,9 +895,9 @@ struct SVModManagerView: View {
                 Text("切换后立即生效并永久保存；调低至 720p / 600p 可大幅减轻 GPU 渲染负载与机身发热。")
                     .font(.caption2)
                     .foregroundColor(.secondary)
-                Picker("贴图与立绘画质（重启生效）", selection: $state.textureQualityMode) {
-                    Text("高清原画（推荐：UI/文字/小人无损 + 立绘 1x 高清）").tag(0)
-                    Text("极清无损（≤8MB 全无损，大内存 12G+ 专用）").tag(1)
+                Picker("贴图与立绘画质（实时生效 · 自动保存）", selection: $state.textureQualityMode) {
+                    Text("高清原画（UI/文字/小人无损 + 立绘 1x 高清）").tag(0)
+                    Text("极清无损（全程 100% 无损 · 推荐）").tag(1)
                     Text("省内存模式（500+ 超大整合包防闪退）").tag(2)
                 }
             }

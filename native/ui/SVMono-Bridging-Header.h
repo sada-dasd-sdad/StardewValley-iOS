@@ -4,3 +4,5 @@
 #import "../SVZipArchive.h"
 #import "../SVArchiveExtractor.h"
 #import "../SVDownloader.h"
+// gl_shim.c export: live texture quality mode switch from the SwiftUI settings.
+void sv_gl_set_texture_quality_mode(int mode);

@@ -915,14 +915,19 @@ static int sv_load_render_res_mode(void) {
         if (!data) return 2;
         NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
         if ([dict isKindOfClass:[NSDictionary class]]) {
+            // Only honor the saved mode once the clarityV2 migration has stamped the config;
+            // pre-migration files carry the old Balanced-2x default and must not override the
+            // Native Full default that the bridge already applied.
+            NSNumber *cv = dict[@"clarityV2"];
+            BOOL clarityV2 = [cv isKindOfClass:[NSNumber class]] && [cv boolValue];
             NSNumber *n = dict[@"renderResolutionMode"];
-            if ([n isKindOfClass:[NSNumber class]]) {
+            if (clarityV2 && [n isKindOfClass:[NSNumber class]]) {
                 int v = n.intValue;
                 if (v >= 0 && v <= 4) return v;
             }
         }
     }
-    return 0;
+    return atomic_load_explicit(&g_render_res_mode, memory_order_acquire);
 }
 
 static CGFloat sv_compute_target_scale_for_mode(int mode, UIScreen *scr) {
