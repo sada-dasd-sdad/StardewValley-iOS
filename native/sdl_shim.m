@@ -35,7 +35,7 @@ static int g_orientation_observers_installed = 0;
 static int g_portrait_retry_frames = 0;
 static int g_portrait_retry_attempts = 0;
 static int g_touch_diag_budget = 3;
-static _Atomic int g_render_res_mode = 0; // 0=Balanced HD 2x, 1=~720p, 2=Native Full, 3=~600p Ultra-Cool, 4=~1080p Sharp
+static _Atomic int g_render_res_mode = 2; // 0=Balanced HD 2x, 1=~720p, 2=Native Full, 3=~600p Ultra-Cool, 4=~1080p Sharp
 static CGFloat g_target_scale = 0.0;
 static _Atomic int g_live_fps = 0;
 static _Atomic int g_live_frame_ms = 0;
@@ -909,10 +909,10 @@ void sv_sdl_get_fps_snapshot(int *out_fps, int *out_frame_ms) {
 static int sv_load_render_res_mode(void) {
     @autoreleasepool {
         const char *docs = sv_bridge_get_documents_dir();
-        if (!docs || !docs[0]) return 0;
+        if (!docs || !docs[0]) return 2;
         NSString *path = [[NSString stringWithUTF8String:docs] stringByAppendingPathComponent:@"sv_touch_config.json"];
         NSData *data = [NSData dataWithContentsOfFile:path];
-        if (!data) return 0;
+        if (!data) return 2;
         NSDictionary *dict = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
         if ([dict isKindOfClass:[NSDictionary class]]) {
             NSNumber *n = dict[@"renderResolutionMode"];

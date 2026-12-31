@@ -492,15 +492,6 @@ struct SVModManagerView: View {
     var body: some View {
         SVNavStack {
             VStack(spacing: 0) {
-                Picker("功能分区", selection: $selectedTab) {
-                    Text("模组管理 (\(store.mods.count))").tag(0)
-                    Text("N网工坊").tag(1)
-                    Text("触控与诊断").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-
                 if let banner = store.statusBanner {
                     HStack {
                         Image(systemName: "info.circle.fill").foregroundColor(.orange)
@@ -513,24 +504,11 @@ struct SVModManagerView: View {
                     .background(Color.orange.opacity(0.14))
                 }
 
-                if selectedTab == 0 {
-                    modManagerTab
-                } else if selectedTab == 1 {
-                    SVWorkshopTabView(store: store)
-                } else {
-                    diagnosticsAndTouchTab
-                }
+                diagnosticsAndTouchTab
             }
-            .navigationTitle("星露谷物语 · SVMono 工坊")
+            .navigationTitle("触控与画质设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        showZipImporter = true
-                    } label: {
-                        Label("导入压缩包", systemImage: "square.and.arrow.down")
-                    }
-                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     HStack(spacing: 12) {
                         Button {
@@ -547,15 +525,6 @@ struct SVModManagerView: View {
             }
         }
         .onAppear { store.reload() }
-        .fileImporter(
-            isPresented: $showZipImporter,
-            allowedContentTypes: importContentTypes,
-            allowsMultipleSelection: false
-        ) { res in
-            if case .success(let urls) = res, let first = urls.first {
-                store.importZip(from: first)
-            }
-        }
     }
 
     private var filteredMods: [SVInstalledMod] {
@@ -876,8 +845,7 @@ struct SVModManagerView: View {
                 Button("恢复默认星露谷简约手柄布局") { state.resetDefaults() }
             }
 
-            Section("实时性能、内存释放与渲染优化") {
-                SVDiagnosticsTelemetryRows()
+            Section("画质与性能设置") {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("帧率上限与省电模式（实时生效）").font(.caption).foregroundColor(.secondary)
                     Picker("帧率上限与省电模式（实时生效）", selection: $state.targetFpsMode) {
@@ -932,40 +900,8 @@ struct SVModManagerView: View {
                     Text("极清无损（≤8MB 全无损，大内存 12G+ 专用）").tag(1)
                     Text("省内存模式（500+ 超大整合包防闪退）").tag(2)
                 }
-                SVDiagnosticsMemoryRows()
-                Button {
-                    state.requestMemoryPurge()
-                } label: {
-                    Label("立即一键深度释放内存", systemImage: "sparkles")
-                        .font(.body.weight(.semibold))
-                }
-                .tint(.green)
-
-                HStack {
-                    Text("ETC2 纹理预载缓存")
-                    Spacer()
-                    Text(String(format: "%.1f MB", store.etc2CacheMB))
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                }
-                Button(role: .destructive) {
-                    store.clearEtc2Cache()
-                } label: {
-                    Label("清理纹理预载缓存", systemImage: "internaldrive")
-                }
             }
 
-            Section("启动与排错开关（重启生效）") {
-                SVFlagToggleRow(title: "禁用 JIT 强制解释器模式 (DISABLE_JIT)", flagURL: store.dotnetURL.appendingPathComponent("DISABLE_JIT"))
-                SVFlagToggleRow(title: "纯净无 SMAPI 模式 (DISABLE_SMAPI)", flagURL: store.dotnetURL.appendingPathComponent("DISABLE_SMAPI"))
-                SVFlagToggleRow(title: "输出详细 Mono 日志 (verbose)", flagURL: store.dotnetURL.appendingPathComponent("verbose"))
-            }
-
-            Section("存档与运行日志") {
-                NavigationLink("查看运行日志 (SMAPI / console / bridge)") {
-                    SVLogViewerView(store: store)
-                }
-            }
         }
     }
 

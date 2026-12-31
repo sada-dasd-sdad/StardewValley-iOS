@@ -1306,10 +1306,10 @@ static void stage_runtime_directories(void) {
         }
 
         // Load user's saved texture quality, resolution, view-scale & FPS/thermal options before graphics init.
-        int texQualityMode = 0;
+        int texQualityMode = 1;
         int targetFpsMode = 0;
         int autoThermalGuard = 1;
-        int renderResMode = 0;
+        int renderResMode = 2;
         int viewPreset = 0;
         float customZoom = 1.15f;
         float customUi = 1.00f;

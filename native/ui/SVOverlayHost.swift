@@ -136,7 +136,7 @@ final class SVOverlayState: ObservableObject {
             saveConfig()
         }
     }
-    @Published var renderResolutionMode: Int = 0 {
+    @Published var renderResolutionMode: Int = 2 {
         didSet {
             if !isLoadingConfig {
                 sv_touch_set_render_resolution_mode(Int32(renderResolutionMode))
@@ -151,7 +151,7 @@ final class SVOverlayState: ObservableObject {
     }
     // 0=HD 1x (Lossless fonts + lossless pixel sprites + 1x HD portraits, default),
     // 1=Ultra Lossless (<=8MB lossless RGBA8 + 1x HD sheets), 2=Memory Saver (500+ mod packs)
-    @Published var textureQualityMode: Int = 0 {
+    @Published var textureQualityMode: Int = 1 {
         didSet { saveConfig() }
     }
     // Live view/UI scale presets (applied immediately without restart):
@@ -373,6 +373,7 @@ final class SVOverlayState: ObservableObject {
         var customUiScale: Double?
         var targetFpsMode: Int?
         var autoThermalGuard: Bool?
+        var clarityV2: Bool?
     }
 
     func applySyncedViewScaleFromGame(preset: Int, zoom: Double, ui: Double) {
@@ -404,11 +405,17 @@ final class SVOverlayState: ObservableObject {
         showModHotkeys = dto.showModHotkeys
         hudOpacity = max(0.25, min(1.0, dto.hudOpacity))
         hudScale = max(0.7, min(1.4, dto.hudScale))
-        if let resMode = dto.renderResolutionMode, (0...4).contains(resMode) {
-            renderResolutionMode = resMode
-        }
-        if let texMode = dto.textureQualityMode, (0...2).contains(texMode) {
-            textureQualityMode = texMode
+        if dto.clarityV2 == true {
+            if let resMode = dto.renderResolutionMode, (0...4).contains(resMode) {
+                renderResolutionMode = resMode
+            }
+            if let texMode = dto.textureQualityMode, (0...2).contains(texMode) {
+                textureQualityMode = texMode
+            }
+        } else {
+            // One-time clarity upgrade for fresh and existing installs: native full-res render + lossless textures.
+            renderResolutionMode = 2
+            textureQualityMode = 1
         }
         if let preset = dto.viewScalePreset, (0...5).contains(preset) {
             viewScalePreset = preset
@@ -445,7 +452,8 @@ final class SVOverlayState: ObservableObject {
             customZoomLevel: customZoomLevel,
             customUiScale: customUiScale,
             targetFpsMode: targetFpsMode,
-            autoThermalGuard: autoThermalGuard
+            autoThermalGuard: autoThermalGuard,
+            clarityV2: true
         )
         if let data = try? JSONEncoder().encode(dto) {
             try? FileManager.default.createDirectory(at: configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -462,6 +470,8 @@ final class SVOverlayState: ObservableObject {
         hudScale = 1.0
         targetFpsMode = 0
         autoThermalGuard = true
+        renderResolutionMode = 2
+        textureQualityMode = 1
         viewScalePreset = 0
         customZoomLevel = 1.15
         customUiScale = 1.00
