@@ -1318,8 +1318,9 @@ static void stage_runtime_directories(void) {
         if (touchCfgData) {
             NSDictionary *cfgDict = [NSJSONSerialization JSONObjectWithData:touchCfgData options:0 error:nil];
             if ([cfgDict isKindOfClass:[NSDictionary class]]) {
+                BOOL clarityV2 = [cfgDict[@"clarityV2"] isKindOfClass:[NSNumber class]] && [cfgDict[@"clarityV2"] boolValue];
                 NSNumber *tm = cfgDict[@"textureQualityMode"];
-                if ([tm isKindOfClass:[NSNumber class]]) {
+                if (clarityV2 && [tm isKindOfClass:[NSNumber class]]) {
                     int v = tm.intValue;
                     if (v >= 0 && v <= 2) texQualityMode = v;
                 }
@@ -1333,7 +1334,7 @@ static void stage_runtime_directories(void) {
                     autoThermalGuard = ag.boolValue ? 1 : 0;
                 }
                 NSNumber *rm = cfgDict[@"renderResolutionMode"];
-                if ([rm isKindOfClass:[NSNumber class]]) {
+                if (clarityV2 && [rm isKindOfClass:[NSNumber class]]) {
                     int v = rm.intValue;
                     if (v >= 0 && v <= 4) renderResMode = v;
                 }

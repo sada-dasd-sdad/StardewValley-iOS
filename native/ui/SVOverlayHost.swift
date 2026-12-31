@@ -432,9 +432,27 @@ final class SVOverlayState: ObservableObject {
         if let thermalGuard = dto.autoThermalGuard {
             autoThermalGuard = thermalGuard
         }
-        if diskData == nil {
+        if diskData == nil || dto.clarityV2 != true {
             try? FileManager.default.createDirectory(at: configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: configURL, options: .atomic)
+            let upgraded = TouchConfigDTO(
+                controlMode: controlMode,
+                autoAttackEnabled: autoAttackEnabled,
+                showModHotkeys: showModHotkeys,
+                hudOpacity: hudOpacity,
+                hudScale: hudScale,
+                renderResolutionMode: renderResolutionMode,
+                textureQualityMode: textureQualityMode,
+                viewScalePreset: viewScalePreset,
+                customZoomLevel: customZoomLevel,
+                customUiScale: customUiScale,
+                targetFpsMode: targetFpsMode,
+                autoThermalGuard: autoThermalGuard,
+                clarityV2: true
+            )
+            if let upgradedData = try? JSONEncoder().encode(upgraded) {
+                try? upgradedData.write(to: configURL, options: .atomic)
+                UserDefaults.standard.set(upgradedData, forKey: Self.backupDefaultsKey)
+            }
         }
     }
 
