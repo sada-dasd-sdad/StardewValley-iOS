@@ -541,7 +541,7 @@ struct SVModManagerView: View {
                         .tint(.orange)
 
                         Button("返回游戏") { SVOverlayHost.shared.closeModManager() }
-                            .fontWeight(.semibold)
+                            .font(.system(size: 15, weight: .semibold))
                     }
                 }
             }
