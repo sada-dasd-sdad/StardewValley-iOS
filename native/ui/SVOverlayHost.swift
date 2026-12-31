@@ -1,3 +1,4 @@
+import CryptoKit
 import QuartzCore
 import SwiftUI
 import UIKit
@@ -521,6 +522,38 @@ final class SVOverlayHost {
     private var lastPumpUptime: CFTimeInterval = 0
     private var isPumpingRunLoop = false
 
+    // MARK: - Offline passcode gate (卡密验证)
+
+    private var licenseGateWindow: UIWindow?
+
+    func showLicenseGateIfNeeded(in window: UIWindow) {
+        if SVLicenseGateModel.shared.isActivated { return }
+        if let existing = licenseGateWindow {
+            existing.frame = window.bounds
+            existing.isHidden = false
+            existing.makeKeyAndVisible()
+            return
+        }
+        let gateWin = UIWindow(frame: window.bounds)
+        gateWin.windowLevel = .alert + 1
+        gateWin.backgroundColor = .black
+        let hc = UIHostingController(rootView: SVLicenseGateView())
+        hc.view.backgroundColor = .clear
+        gateWin.rootViewController = hc
+        licenseGateWindow = gateWin
+        gateWin.isHidden = false
+        gateWin.makeKeyAndVisible()
+    }
+
+    func hideLicenseGate() {
+        licenseGateWindow?.isHidden = true
+        licenseGateWindow = nil
+        if let w = hostWindow {
+            w.makeKeyAndVisible()
+            ensureOverlayOnTop(in: w)
+        }
+    }
+
     func notifyGameLoopStarted() {
         gameLoopStarted = true
         if Thread.isMainThread {
@@ -597,6 +630,7 @@ final class SVOverlayHost {
 
     func attach(to window: UIWindow) {
         let doAttach = {
+            self.showLicenseGateIfNeeded(in: window)
             if let existing = self.overlayContainer, self.hostWindow === window {
                 if existing.superview !== window {
                     window.addSubview(existing)
@@ -889,5 +923,108 @@ public func sv_overlay_notify_menu_active(_ active: Int32) {
 public func sv_overlay_haptic_light() {
     DispatchQueue.main.async {
         SVTouchLayoutStore.shared.fireLightHaptic()
+    }
+}
+
+// MARK: - Offline passcode gate (卡密验证)
+
+/// Offline passcode ("通行卡密") model for SVMono iOS.
+/// Format: XXXX-XXXX-XXXX-CCCC (16 base32 chars after normalizing dashes).
+/// The last 4 chars are HMAC-SHA256(secret, first 12 chars) folded into the alphabet.
+/// No device/account binding: a valid code simply unlocks the app locally.
+final class SVLicenseGateModel: ObservableObject {
+    static let shared = SVLicenseGateModel()
+    private static let prefKey = "sdvios_license_v1"
+    private static let secret = "SDV-iOS-PASSCODE-2026-7f3a9c5e1b"
+    private static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+
+    @Published var input: String = ""
+    @Published var errorText: String = ""
+
+    var isActivated: Bool {
+        if let saved = UserDefaults.standard.string(forKey: Self.prefKey), !saved.isEmpty { return true }
+        return false
+    }
+
+    static func normalize(_ s: String) -> String {
+        var out = ""
+        for ch in s.uppercased() {
+            if ch == "-" || ch == " " || ch == "\t" || ch == "\n" || ch == "\r" { continue }
+            out.append(ch)
+        }
+        return out
+    }
+
+    static func verify(_ raw: String) -> Bool {
+        let code = normalize(raw)
+        if code.count != 16 { return false }
+        let alpha = alphabet
+        for ch in code where !alpha.contains(ch) { return false }
+        let body = String(code.prefix(12))
+        let check = String(code.suffix(4))
+        let key = SymmetricKey(data: Data(secret.utf8))
+        let mac = Array(HMAC<SHA256>.authenticationCode(for: Data(body.utf8), using: key))
+        var expect = ""
+        for i in 0..<4 { expect.append(alpha[Int(mac[i]) % alpha.count]) }
+        return expect == check
+    }
+
+    func activate() {
+        guard Self.verify(input) else {
+            errorText = "卡密无效，请检查后重试"
+            return
+        }
+        UserDefaults.standard.set(Self.normalize(input), forKey: Self.prefKey)
+        UserDefaults.standard.synchronize()
+        errorText = ""
+        SVOverlayHost.shared.hideLicenseGate()
+    }
+}
+
+struct SVLicenseGateView: View {
+    @ObservedObject var model = SVLicenseGateModel.shared
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(red: 0.07, green: 0.10, blue: 0.20), Color(red: 0.16, green: 0.26, blue: 0.42)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            VStack(spacing: 18) {
+                Text("星露谷物语")
+                    .font(.system(size: 42, weight: .heavy, design: .rounded))
+                    .foregroundColor(Color(red: 0.98, green: 0.82, blue: 0.38))
+                Text("请输入卡密以激活游戏")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(.white.opacity(0.9))
+                TextField("XXXX-XXXX-XXXX-CCCC", text: $model.input)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled(true)
+                    .multilineTextAlignment(.center)
+                    .font(.system(size: 20, weight: .semibold, design: .monospaced))
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 16)
+                    .background(Color.white.opacity(0.95))
+                    .cornerRadius(10)
+                    .foregroundColor(.black)
+                    .frame(maxWidth: 420)
+                if !model.errorText.isEmpty {
+                    Text(model.errorText)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(Color(red: 1.0, green: 0.45, blue: 0.45))
+                }
+                Button(action: { model.activate() }) {
+                    Text("激活")
+                        .font(.system(size: 20, weight: .bold))
+                        .frame(width: 220, height: 50)
+                        .background(Color(red: 0.96, green: 0.74, blue: 0.24))
+                        .foregroundColor(Color(red: 0.20, green: 0.14, blue: 0.04))
+                        .cornerRadius(12)
+                }
+            }
+            .padding(32)
+        }
     }
 }
