@@ -342,11 +342,14 @@ final class SVLCModHubBridge {
                 if (try? fm.moveItem(at: item, to: dst)) != nil {
                     moved += 1
                 }
+            } else {
+                try? fm.removeItem(at: item)
             }
         }
         if let rem = try? fm.contentsOfDirectory(at: capURL, includingPropertiesForKeys: nil), rem.isEmpty {
+            // Mods now live in the app sandbox: drop the legacy Documents/Mods folder instead of
+            // leaving a symlink inside the Files-app-visible Documents folder.
             try? fm.removeItem(at: capURL)
-            try? fm.createSymbolicLink(atPath: capURL.path, withDestinationPath: "mods")
         }
         return moved
     }

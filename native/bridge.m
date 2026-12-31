@@ -1078,7 +1078,12 @@ static void stage_runtime_directories(void) {
         NSString *bundlePath = NSBundle.mainBundle.bundlePath;
 
         NSString *dotnet = [docs stringByAppendingPathComponent:@"dotnet"];
-        NSString *mods = [docs stringByAppendingPathComponent:@"mods"];
+        // Mods are stored inside the app sandbox (Library/Application Support/SVMono/mods) so they
+        // cannot be seen or edited from the Files app StardewValley folder.
+        NSString *appSupport = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+        if (!appSupport.length) appSupport = [docs stringByAppendingPathComponent:@"Library/Application Support"];
+        NSString *sandboxModsRoot = [appSupport stringByAppendingPathComponent:@"SVMono"];
+        NSString *mods = [sandboxModsRoot stringByAppendingPathComponent:@"mods"];
         NSString *svData = [docs stringByAppendingPathComponent:@"StardewValley"];
         NSString *saves = [svData stringByAppendingPathComponent:@"Saves"];
         NSString *errorLogs = [svData stringByAppendingPathComponent:@"ErrorLogs"];
@@ -1088,35 +1093,35 @@ static void stage_runtime_directories(void) {
         [fm createDirectoryAtPath:saves withIntermediateDirectories:YES attributes:nil error:nil];
         [fm createDirectoryAtPath:errorLogs withIntermediateDirectories:YES attributes:nil error:nil];
 
-        // On case-sensitive iOS APFS, unify legacy/external "Documents/Mods" -> "Documents/mods"
-        // so mods deployed by older LCModHub builds or dropped manually into "Mods/" are immediately
-        // visible to SMAPI and the in-game Mod Manager without losing a single file.
-        NSString *capMods = [docs stringByAppendingPathComponent:@"Mods"];
-        struct stat capModsSt, lowModsSt;
-        int capExists = (lstat(capMods.fileSystemRepresentation, &capModsSt) == 0);
-        int lowExists = (stat(mods.fileSystemRepresentation, &lowModsSt) == 0);
-        if (capExists && lowExists) {
-            BOOL sameInode = (capModsSt.st_dev == lowModsSt.st_dev && capModsSt.st_ino == lowModsSt.st_ino);
-            if (!sameInode && S_ISDIR(capModsSt.st_mode)) {
-                NSArray<NSString *> *capItems = [fm contentsOfDirectoryAtPath:capMods error:nil];
-                for (NSString *sub in capItems) {
-                    if ([sub isEqualToString:@".DS_Store"]) {
-                        [fm removeItemAtPath:[capMods stringByAppendingPathComponent:sub] error:nil];
-                        continue;
-                    }
-                    NSString *src = [capMods stringByAppendingPathComponent:sub];
-                    NSString *dst = [mods stringByAppendingPathComponent:sub];
-                    if (![fm fileExistsAtPath:dst]) {
-                        [fm moveItemAtPath:src toPath:dst error:nil];
-                    }
-                }
-                if ([[fm contentsOfDirectoryAtPath:capMods error:nil] count] == 0) {
-                    [fm removeItemAtPath:capMods error:nil];
-                    [fm createSymbolicLinkAtPath:capMods withDestinationPath:@"mods" error:nil];
-                }
+        // One-time migration: legacy Documents/mods and Documents/Mods -> sandbox mods.
+        // Saves stay in Documents/StardewValley/Saves so clients can still copy/move them.
+        NSString *legacyMods = [docs stringByAppendingPathComponent:@"mods"];
+        NSString *legacyCapMods = [docs stringByAppendingPathComponent:@"Mods"];
+        for (NSString *legacyPath in @[legacyMods, legacyCapMods]) {
+            struct stat legacySt;
+            if (lstat(legacyPath.fileSystemRepresentation, &legacySt) != 0) continue;
+            if (S_ISLNK(legacySt.st_mode)) {
+                [fm removeItemAtPath:legacyPath error:nil];
+                continue;
             }
-        } else if (!capExists && lowExists) {
-            [fm createSymbolicLinkAtPath:capMods withDestinationPath:@"mods" error:nil];
+            if (!S_ISDIR(legacySt.st_mode)) continue;
+            NSArray<NSString *> *legacyItems = [fm contentsOfDirectoryAtPath:legacyPath error:nil];
+            for (NSString *sub in legacyItems) {
+                if ([sub isEqualToString:@".DS_Store"]) {
+                    [fm removeItemAtPath:[legacyPath stringByAppendingPathComponent:sub] error:nil];
+                    continue;
+                }
+                NSString *src = [legacyPath stringByAppendingPathComponent:sub];
+                NSString *dst = [mods stringByAppendingPathComponent:sub];
+                if (![fm fileExistsAtPath:dst])
+                    [fm moveItemAtPath:src toPath:dst error:nil];
+                else
+                    [fm removeItemAtPath:src error:nil];
+            }
+            if ([[fm contentsOfDirectoryAtPath:legacyPath error:nil] count] == 0) {
+                [fm removeItemAtPath:legacyPath error:nil];
+                sv_blog("migrated legacy Documents mods -> sandbox");
+            }
         }
 
         // On iOS/Darwin, .NET's Environment.GetFolderPath(SpecialFolder.ApplicationData) ignores

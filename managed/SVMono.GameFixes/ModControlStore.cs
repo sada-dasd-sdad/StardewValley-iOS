@@ -134,7 +134,18 @@ public static class ModControlStore
 
     public static string ControlFilePath => Path.Combine(DocumentsDir, "mods_control.json");
     public static string ReportFilePath => Path.Combine(DocumentsDir, "mods_compat_report.json");
-    public static string ModsDir => Path.Combine(DocumentsDir, "mods");
+    public static string ModsDir
+    {
+        get
+        {
+            // Native bridge points SVMONO_MODS_DIR at the app sandbox (Library/Application Support/SVMono/mods)
+            // so clients cannot see the mod packs from the Files app. Saves remain in Documents.
+            string? env = Environment.GetEnvironmentVariable("SVMONO_MODS_DIR");
+            if (!string.IsNullOrEmpty(env))
+                return env;
+            return Path.Combine(DocumentsDir, "mods");
+        }
+    }
     public static string CompatCacheDir => Path.Combine(ModsDir, CacheFolderName);
     public static string DotnetDir => Path.Combine(DocumentsDir, "dotnet");
     public static string StardewDataDir => Path.Combine(DocumentsDir, "StardewValley");
