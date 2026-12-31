@@ -595,6 +595,11 @@ final class SVOverlayHost {
         if SVOverlayState.shared.isEditingLayout {
             return true
         }
+        // 热键菜单弹窗是覆盖全屏的模态层：菜单显示期间所有触摸都交给 SwiftUI 层
+        // （否则 isPointInHud=false → hitTest 返回 nil → 菜单按钮完全点不动）。
+        if SVOverlayState.shared.isHotkeyMenuVisible {
+            return true
+        }
         for rect in hudHitRects.values {
             if !rect.isEmpty && rect.insetBy(dx: -2, dy: -2).contains(windowPoint) {
                 return true
