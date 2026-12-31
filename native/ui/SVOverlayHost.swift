@@ -926,24 +926,39 @@ public func sv_overlay_haptic_light() {
     }
 }
 
-// MARK: - Offline passcode gate (卡密验证)
+// MARK: - Online license gate with device UUID binding (卡密验证)
 
-/// Offline passcode ("通行卡密") model for SVMono iOS.
-/// Format: XXXX-XXXX-XXXX-CCCC (16 base32 chars after normalizing dashes).
-/// The last 4 chars are HMAC-SHA256(secret, first 12 chars) folded into the alphabet.
-/// No device/account binding: a valid code simply unlocks the app locally.
+/// Card-key activation model for SVMono iOS.
+/// First activation needs network: client sends {code, uuid, ts, sig} where
+/// sig = hex(HMAC-SHA256(appKey, "svlic1|<code>|<uuid>|<ts>")) to
+/// https://smapi.gzaz.cloud/sdvlic/api/activate. The server binds the card to this device's
+/// UUID (one card = one device) and returns an Ed25519-signed offline ticket, which is verified
+/// locally with the embedded public key on every later launch (keeps working offline).
 final class SVLicenseGateModel: ObservableObject {
     static let shared = SVLicenseGateModel()
-    private static let prefKey = "sdvios_license_v1"
-    private static let secret = "SDV-iOS-PASSCODE-2026-7f3a9c5e1b"
-    private static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    private static let ticketKey = "sdvios_license_v2_ticket"
+    private static let uuidKey = "sdvios_device_uuid_v1"
+    private static let activateURL = "https://smapi.gzaz.cloud/sdvlic/api/activate"
+    private static let appKey = "47e1c28ac2a6f727743c26fd166b108c22425e123c0c6d9d2c585118f113c006"
+    private static let serverPubB64 = "uMHvhqOIHgV1I/HwptEDK3WwkbqiJJNtWplEO35PtAs="
 
     @Published var input: String = ""
     @Published var errorText: String = ""
+    @Published var isBusy: Bool = false
+
+    var deviceUUID: String {
+        if let saved = UserDefaults.standard.string(forKey: Self.uuidKey), !saved.isEmpty { return saved }
+        let id = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        UserDefaults.standard.set(id, forKey: Self.uuidKey)
+        return id
+    }
 
     var isActivated: Bool {
-        if let saved = UserDefaults.standard.string(forKey: Self.prefKey), !saved.isEmpty { return true }
-        return false
+        guard let ticket = UserDefaults.standard.string(forKey: Self.ticketKey), !ticket.isEmpty else { return false }
+        guard let payload = Self.verifyTicket(ticket) else { return false }
+        guard let u = payload["u"] as? String, u == deviceUUID else { return false }
+        if let e = payload["e"] as? Int, e > 0, e < Int(Date().timeIntervalSince1970) { return false }
+        return true
     }
 
     static func normalize(_ s: String) -> String {
@@ -955,29 +970,89 @@ final class SVLicenseGateModel: ObservableObject {
         return out
     }
 
-    static func verify(_ raw: String) -> Bool {
-        let code = normalize(raw)
-        if code.count != 16 { return false }
-        let alpha = alphabet
-        for ch in code where !alpha.contains(ch) { return false }
-        let body = String(code.prefix(12))
-        let check = String(code.suffix(4))
-        let key = SymmetricKey(data: Data(secret.utf8))
-        let mac = Array(HMAC<SHA256>.authenticationCode(for: Data(body.utf8), using: key))
-        var expect = ""
-        for i in 0..<4 { expect.append(alpha[Int(mac[i]) % alpha.count]) }
-        return expect == check
+    private static func b64uDecode(_ s: String) -> Data? {
+        var t = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while t.count % 4 != 0 { t += "=" }
+        return Data(base64Encoded: t)
+    }
+
+    /// Returns the payload dictionary when the Ed25519 signature checks out, else nil.
+    private static func verifyTicket(_ ticket: String) -> [String: Any]? {
+        let parts = ticket.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2,
+              let payloadData = b64uDecode(String(parts[0])),
+              let sigData = b64uDecode(String(parts[1])),
+              let pubData = Data(base64Encoded: serverPubB64) else { return nil }
+        do {
+            let pub = try Curve25519.Signing.PublicKey(rawRepresentation: pubData)
+            guard pub.isValidSignature(sigData, for: payloadData) else { return nil }
+        } catch {
+            return nil
+        }
+        guard let obj = try? JSONSerialization.jsonObject(with: payloadData),
+              let dict = obj as? [String: Any] else { return nil }
+        return dict
+    }
+
+    private static func hexString(_ bytes: [UInt8]) -> String {
+        var s = ""
+        for b in bytes { s += String(format: "%02x", b) }
+        return s
     }
 
     func activate() {
-        guard Self.verify(input) else {
-            errorText = "卡密无效，请检查后重试"
+        if isBusy { return }
+        let code = Self.normalize(input)
+        if code.count != 16 {
+            errorText = "卡密格式不对，应为 XXXX-XXXX-XXXX-XXXX"
             return
         }
-        UserDefaults.standard.set(Self.normalize(input), forKey: Self.prefKey)
-        UserDefaults.standard.synchronize()
+        let uuid = deviceUUID
+        let ts = Int(Date().timeIntervalSince1970)
+        let canonical = "svlic1|" + code + "|" + uuid + "|" + String(ts)
+        let key = SymmetricKey(data: Data(Self.appKey.utf8))
+        let mac = Array(HMAC<SHA256>.authenticationCode(for: Data(canonical.utf8), using: key))
+        let payload: [String: Any] = [
+            "code": code,
+            "uuid": uuid,
+            "ts": ts,
+            "sig": Self.hexString(mac)
+        ]
+        guard let url = URL(string: Self.activateURL),
+              let body = try? JSONSerialization.data(withJSONObject: payload) else {
+            errorText = "激活请求构造失败"
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 20
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = body
+        isBusy = true
         errorText = ""
-        SVOverlayHost.shared.hideLicenseGate()
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.isBusy = false
+                guard let data = data,
+                      let obj = try? JSONSerialization.jsonObject(with: data),
+                      let dict = obj as? [String: Any] else {
+                    self.errorText = "网络连接失败，首次激活需要联网，请重试"
+                    return
+                }
+                if (dict["ok"] as? Bool) == true,
+                   let ticket = dict["ticket"] as? String,
+                   Self.verifyTicket(ticket) != nil {
+                    UserDefaults.standard.set(ticket, forKey: Self.ticketKey)
+                    UserDefaults.standard.synchronize()
+                    self.errorText = ""
+                    self.input = ""
+                    SVOverlayHost.shared.hideLicenseGate()
+                } else {
+                    self.errorText = (dict["message"] as? String) ?? "激活失败，请稍后重试"
+                }
+            }
+        }.resume()
     }
 }
 
@@ -996,10 +1071,10 @@ struct SVLicenseGateView: View {
                 Text("星露谷物语")
                     .font(.system(size: 42, weight: .heavy, design: .rounded))
                     .foregroundColor(Color(red: 0.98, green: 0.82, blue: 0.38))
-                Text("请输入卡密以激活游戏")
+                Text("请输入卡密以激活游戏（首次激活需联网）")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundColor(.white.opacity(0.9))
-                TextField("XXXX-XXXX-XXXX-CCCC", text: $model.input)
+                TextField("XXXX-XXXX-XXXX-XXXX", text: $model.input)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled(true)
                     .multilineTextAlignment(.center)
@@ -1016,13 +1091,14 @@ struct SVLicenseGateView: View {
                         .foregroundColor(Color(red: 1.0, green: 0.45, blue: 0.45))
                 }
                 Button(action: { model.activate() }) {
-                    Text("激活")
+                    Text(model.isBusy ? "正在激活..." : "激活")
                         .font(.system(size: 20, weight: .bold))
                         .frame(width: 220, height: 50)
                         .background(Color(red: 0.96, green: 0.74, blue: 0.24))
                         .foregroundColor(Color(red: 0.20, green: 0.14, blue: 0.04))
                         .cornerRadius(12)
                 }
+                .disabled(model.isBusy)
             }
             .padding(32)
         }
