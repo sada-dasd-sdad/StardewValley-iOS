@@ -7,7 +7,7 @@ NET_VERSION="${NET_VERSION:-9.0.22}"
 SKIA_VERSION="${SKIA_VERSION:-2.88.9}"
 SMAPI_VERSION="${SMAPI_VERSION:-4.5.2}"
 BRIDGE_VERSION="${BRIDGE_VERSION:-dev}"
-MIN_IOS="15.0"
+MIN_IOS="${MIN_IOS:-15.0}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$ROOT/work/ios-build"
@@ -273,6 +273,7 @@ if [ "$SKIA_IS_STATIC" -eq 0 ]; then
 fi
 
 cp "$ROOT/native/Info.plist" "$APP_DIR/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :MinimumOSVersion $MIN_IOS" "$APP_DIR/Info.plist"
 printf 'APPL????' > "$APP_DIR/PkgInfo"
 codesign --force --sign - "$APP_DIR/StardewValley" || true
 

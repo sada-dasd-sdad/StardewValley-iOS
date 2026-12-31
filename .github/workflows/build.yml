@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      min_ios:
+        description: "Minimum iOS deployment target (15.0 or 16.0)"
+        required: false
+        default: "15.0"
 
 concurrency:
   group: build-${{ github.ref }}
@@ -154,6 +159,7 @@ jobs:
           DEPS_DIR: deps-ios
           HARMONY_OUT: out-harmony
           MANAGED_OUT: out-managed
+          MIN_IOS: ${{ inputs.min_ios || '15.0' }}
       - uses: actions/upload-artifact@v4
         with:
           name: StardewValley-iOS-Shell
