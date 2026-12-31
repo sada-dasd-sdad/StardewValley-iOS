@@ -207,6 +207,7 @@ enum SVControlAction: Codable, Equatable, Hashable {
     case zoomIn
     case zoomOut
     case keyboardPrompt
+    case hotkeyMenu
 
     var shortDescription: String {
         switch self {
@@ -222,6 +223,7 @@ enum SVControlAction: Codable, Equatable, Hashable {
         case .zoomIn: return "画面放大"
         case .zoomOut: return "画面缩小"
         case .keyboardPrompt: return "弹出输入法"
+        case .hotkeyMenu: return "热键菜单"
         }
     }
 
@@ -251,6 +253,10 @@ enum SVControlAction: Codable, Equatable, Hashable {
             if pressed { sv_input_add_zoom_delta(0.15) }
         case .zoomOut:
             if pressed { sv_input_add_zoom_delta(-0.15) }
+        case .hotkeyMenu:
+            if pressed {
+                SVOverlayState.shared.isHotkeyMenuVisible.toggle()
+            }
         case .keyboardPrompt:
             if pressed {
                 SVOverlayHost.shared.promptTextInput(title: "发送键盘文本", initialText: "")
@@ -346,7 +352,7 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
                 SVVirtualControlItem(id: "mini_journal", kind: .miniButton, label: "日志", accent: .gold, action: .key(scancode: 9, keycode: 102), normX: 0.275, normY: 0.14),
                 SVVirtualControlItem(id: "mini_f1", kind: .miniButton, label: "F1", accent: .wood, action: .key(scancode: 58, keycode: 1073741882), normX: 0.655, normY: 0.14),
                 SVVirtualControlItem(id: "mini_kb", kind: .miniButton, label: "键盘", symbolName: "keyboard", accent: .wood, action: .keyboardPrompt, normX: 0.73, normY: 0.14),
-            ] + SVLayoutPreset.muyeHotkeyControls
+            ] + [SVLayoutPreset.hotkeyMenuControl]
         case .fullGamepadWithMods:
             return [
                 SVVirtualControlItem(id: "stick", kind: .joystick, label: "摇杆", accent: .wood, action: .joystick, normX: 0.125, normY: 0.74),
@@ -390,17 +396,21 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
         }
     }
 
-    // 沐野整合包热键：H 手持镜 / P 配偶帮手 / F8 浪漫剧情 / F9 家具目录 / F10 共享冰箱 / J 招待配偶 / F5 自动钓鱼 / F6 钓鱼设置 / F7 肖像菜单
+    // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
+    static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
+
+    // 热键菜单条目（键位与各模组 config.json 保持一致）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_h", kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.045, normY: 0.30),
-        SVVirtualControlItem(id: "hk_p", kind: .miniButton, label: "配偶帮手", accent: .wood, action: .key(scancode: 19, keycode: 112), normX: 0.155, normY: 0.30),
-        SVVirtualControlItem(id: "hk_f8", kind: .miniButton, label: "浪漫剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.265, normY: 0.30),
-        SVVirtualControlItem(id: "hk_f9", kind: .miniButton, label: "家具目录", accent: .gold, action: .key(scancode: 66, keycode: 1073741890), normX: 0.045, normY: 0.42),
-        SVVirtualControlItem(id: "hk_f10", kind: .miniButton, label: "共享冰箱", accent: .lavender, action: .key(scancode: 67, keycode: 1073741891), normX: 0.155, normY: 0.42),
-        SVVirtualControlItem(id: "hk_j", kind: .miniButton, label: "招待配偶", accent: .wood, action: .key(scancode: 13, keycode: 106), normX: 0.265, normY: 0.42),
-        SVVirtualControlItem(id: "hk_f5", kind: .miniButton, label: "自动钓鱼", accent: .green, action: .key(scancode: 62, keycode: 1073741886), normX: 0.045, normY: 0.54),
-        SVVirtualControlItem(id: "hk_f6", kind: .miniButton, label: "钓鱼设置", accent: .green, action: .key(scancode: 63, keycode: 1073741887), normX: 0.155, normY: 0.54),
-        SVVirtualControlItem(id: "hk_f7", kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 64, keycode: 1073741888), normX: 0.265, normY: 0.54),
+        SVVirtualControlItem(id: "hk_h", kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_m", kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 16, keycode: 109), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_l", kind: .miniButton, label: "头像切换", accent: .gold, action: .key(scancode: 15, keycode: 108), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_p", kind: .miniButton, label: "配偶帮手", accent: .wood, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_j", kind: .miniButton, label: "招待配偶", accent: .wood, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_f8", kind: .miniButton, label: "浪漫剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_f9", kind: .miniButton, label: "家具目录", accent: .gold, action: .key(scancode: 66, keycode: 1073741890), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_f10", kind: .miniButton, label: "共享冰箱", accent: .lavender, action: .key(scancode: 67, keycode: 1073741891), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_f5", kind: .miniButton, label: "自动钓鱼", accent: .green, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_f6", kind: .miniButton, label: "钓鱼设置", accent: .green, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -541,7 +551,10 @@ enum SVKeyCatalog {
     ]
 
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_f1", title: "F1 · Lookup Anything 查物", detail: "查看光标下物品/NPC/作物详情") {
+
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（手持镜/钓鱼/家具目录等）") {
+            SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
+        },        SVControlTemplate(id: "tpl_f1", title: "F1 · Lookup Anything 查物", detail: "查看光标下物品/NPC/作物详情") {
             SVVirtualControlItem(kind: .miniButton, label: "F1", accent: .wood, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
         },
         SVControlTemplate(id: "tpl_f2", title: "F2 · 常用模组菜单", detail: "GMCM / 调试模组常用键") {
@@ -601,6 +614,7 @@ private struct SVTouchLayoutFileDTO: Codable {
     var snapToGrid: Bool
     var controls: [SVVirtualControlItem]
     var muyeHotkeysSeeded: Bool?
+    var hotkeyMenuV2: Bool?
 }
 
 final class SVTouchLayoutStore: ObservableObject {
@@ -633,10 +647,9 @@ final class SVTouchLayoutStore: ObservableObject {
             hapticsEnabled = dto.hapticsEnabled
             snapToGrid = dto.snapToGrid
             controls = dto.controls
-            if dto.muyeHotkeysSeeded != true {
-                for item in SVLayoutPreset.muyeHotkeyControls where !controls.contains(where: { $0.id == item.id }) {
-                    controls.append(item)
-                }
+            if dto.hotkeyMenuV2 != true {
+                controls.removeAll { $0.id.hasPrefix("hk_") || $0.id == "hotkey_menu" }
+                controls.append(SVLayoutPreset.hotkeyMenuControl)
                 persist()
             }
         } else {
@@ -655,7 +668,8 @@ final class SVTouchLayoutStore: ObservableObject {
             hapticsEnabled: hapticsEnabled,
             snapToGrid: snapToGrid,
             controls: controls,
-            muyeHotkeysSeeded: true
+            muyeHotkeysSeeded: true,
+            hotkeyMenuV2: true
         )
         if let data = try? JSONEncoder().encode(dto) {
             try? data.write(to: fileURL, options: .atomic)

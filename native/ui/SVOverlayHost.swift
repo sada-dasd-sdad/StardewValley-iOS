@@ -89,6 +89,7 @@ final class SVOverlayState: ObservableObject {
 
     @Published var isModManagerPresented: Bool = false
     @Published var isEditingLayout: Bool = false
+    @Published var isHotkeyMenuVisible: Bool = false
     @Published var isHudHidden: Bool = false {
         didSet {
             if isHudHidden {

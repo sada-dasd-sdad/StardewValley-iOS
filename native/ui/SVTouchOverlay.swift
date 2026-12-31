@@ -200,6 +200,9 @@ struct SVRootOverlayView: View {
                     .transition(.opacity)
                     .allowsHitTesting(false)
                 }
+                if state.isHotkeyMenuVisible {
+                    SVHotkeyMenuOverlayView(state: state, layoutStore: layoutStore)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -285,9 +288,14 @@ final class SVDirectTouchUIView: UIView {
 
     var onTouchUpdate: ((CGPoint, CGSize) -> Void)?
     var onTouchEnd: (() -> Void)?
+    var onLongPress: (() -> Void)?
+    var longPressDelay: TimeInterval = 0.55
     var circularHitArea: Bool = false
     private weak var activeTouch: UITouch?
     private var isTracking = false
+    private var longPressWork: DispatchWorkItem?
+    private var longPressFired = false
+    private var downPoint: CGPoint = .zero
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -326,6 +334,8 @@ final class SVDirectTouchUIView: UIView {
     }
 
     func forceRelease() {
+        longPressWork?.cancel()
+        longPressWork = nil
         if activeTouch != nil || isTracking {
             activeTouch = nil
             isTracking = false
@@ -358,11 +368,30 @@ final class SVDirectTouchUIView: UIView {
         activeTouch = t
         isTracking = true
         onTouchUpdate?(t.location(in: self), bounds.size)
+        downPoint = t.location(in: self)
+        longPressFired = false
+        longPressWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.isTracking else { return }
+            self.longPressFired = true
+            self.onLongPress?()
+        }
+        longPressWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + longPressDelay, execute: work)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let t = activeTouch, touches.contains(t) else { return }
-        onTouchUpdate?(t.location(in: self), bounds.size)
+        let loc = t.location(in: self)
+        if !longPressFired {
+            let dx = loc.x - downPoint.x
+            let dy = loc.y - downPoint.y
+            if dx * dx + dy * dy > 144 {
+                longPressWork?.cancel()
+                longPressWork = nil
+            }
+        }
+        onTouchUpdate?(loc, bounds.size)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -380,12 +409,14 @@ private struct SVDirectTouchPad: UIViewRepresentable {
     var circular: Bool = false
     let onUpdate: (CGPoint, CGSize) -> Void
     let onEnd: () -> Void
+    var onLongPress: (() -> Void)? = nil
 
     func makeUIView(context: Context) -> SVDirectTouchUIView {
         let v = SVDirectTouchUIView(frame: .zero)
         v.circularHitArea = circular
         v.onTouchUpdate = onUpdate
         v.onTouchEnd = onEnd
+        v.onLongPress = onLongPress
         return v
     }
 
@@ -393,6 +424,7 @@ private struct SVDirectTouchPad: UIViewRepresentable {
         uiView.circularHitArea = circular
         uiView.onTouchUpdate = onUpdate
         uiView.onTouchEnd = onEnd
+        uiView.onLongPress = onLongPress
     }
 }
 
@@ -626,6 +658,9 @@ private struct SVStardewButtonView: View {
     let isInteractive: Bool
     let layoutStore: SVTouchLayoutStore
     @State private var isPressed = false
+    @State private var longPressConsumed = false
+
+    private var isHotkeyMenuAction: Bool { item.action == .hotkeyMenu }
 
     private var accentColor: Color {
         item.accent.tintColor
@@ -647,15 +682,32 @@ private struct SVStardewButtonView: View {
                         onUpdate: { _, _ in
                             if !isPressed {
                                 isPressed = true
+                                longPressConsumed = false
                                 layoutStore.fireLightHaptic()
-                                item.action.trigger(pressed: true)
+                                if !isHotkeyMenuAction {
+                                    item.action.trigger(pressed: true)
+                                }
                             }
                         },
                         onEnd: {
                             if isPressed {
                                 isPressed = false
-                                item.action.trigger(pressed: false)
+                                if isHotkeyMenuAction {
+                                    if !longPressConsumed {
+                                        item.action.trigger(pressed: true)
+                                        item.action.trigger(pressed: false)
+                                    }
+                                } else {
+                                    item.action.trigger(pressed: false)
+                                }
+                                longPressConsumed = false
                             }
+                        },
+                        onLongPress: {
+                            guard isHotkeyMenuAction else { return }
+                            longPressConsumed = true
+                            isPressed = false
+                            SVOverlayHost.shared.openLayoutEditor()
                         }
                     )
                 }
@@ -1636,6 +1688,7 @@ struct SVEditControlSheet: View {
         case .zoomIn: initMode = 5
         case .zoomOut: initMode = 6
         case .keyboardPrompt: initMode = 7
+        case .hotkeyMenu: initMode = 8
         case .joystick, .dpad: initMode = 0
         }
 
@@ -1656,6 +1709,7 @@ struct SVEditControlSheet: View {
         case 5: return .zoomIn
         case 6: return .zoomOut
         case 7: return .keyboardPrompt
+        case 8: return .hotkeyMenu
         default:
             let keys = SVKeyCatalog.allKeyboardKeys
             let mods = SVKeyCatalog.modifiers
@@ -1701,6 +1755,7 @@ struct SVEditControlSheet: View {
                             Text("画面放大 (+)").tag(5)
                             Text("画面缩小 (−)").tag(6)
                             Text("弹出软键盘").tag(7)
+                            Text("热键菜单").tag(8)
                         }
                         if actionMode == 0 {
                             Picker("主按键", selection: $selectedKeyIndex) {
@@ -1892,5 +1947,80 @@ private struct SVLoadingStatusBanner: View {
                 )
                 .shadow(color: .black.opacity(0.50), radius: 8, x: 0, y: 3)
         )
+    }
+}
+
+// ---- Hotkey Menu Overlay (热键菜单) ------------------------------------------
+
+private struct SVHotkeyMenuOverlayView: View {
+    @ObservedObject var state: SVOverlayState
+    @ObservedObject var layoutStore: SVTouchLayoutStore
+
+    private let items: [SVVirtualControlItem] = SVLayoutPreset.muyeHotkeyControls
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+                .onTapGesture { state.isHotkeyMenuVisible = false }
+            VStack(spacing: 14) {
+                HStack {
+                    Text("热键菜单")
+                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .foregroundColor(Color(red: 1.0, green: 0.94, blue: 0.80))
+                    Spacer()
+                    Button {
+                        state.isHotkeyMenuVisible = false
+                    } label: {
+                        Text("关闭")
+                            .font(.system(size: 14, weight: .bold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(Color(red: 0.30, green: 0.18, blue: 0.09).opacity(0.95)))
+                            .foregroundColor(Color(red: 1.0, green: 0.94, blue: 0.80))
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    ForEach(items) { it in
+                        Button {
+                            SVTouchLayoutStore.shared.fireLightHaptic()
+                            state.isHotkeyMenuVisible = false
+                            if case .key(let sc, let kc) = it.action {
+                                sv_input_push_key(sc, kc, 1)
+                                sv_input_push_key(sc, kc, 0)
+                            }
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text(it.label)
+                                    .font(.system(size: 15, weight: .bold))
+                                Text(it.action.shortDescription)
+                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                    .opacity(0.8)
+                            }
+                            .foregroundColor(Color(red: 1.0, green: 0.94, blue: 0.80))
+                            .frame(minWidth: 140, minHeight: 46)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(Color(red: 0.30, green: 0.18, blue: 0.09).opacity(0.95))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .stroke(Color(red: 0.92, green: 0.74, blue: 0.36).opacity(0.55), lineWidth: 1)
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: 680)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color(red: 0.15, green: 0.09, blue: 0.05).opacity(0.97))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(Color(red: 0.90, green: 0.72, blue: 0.34).opacity(0.75), lineWidth: 1.2)
+                    )
+            )
+        }
     }
 }
