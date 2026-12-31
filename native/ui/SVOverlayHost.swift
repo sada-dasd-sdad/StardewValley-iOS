@@ -1,5 +1,6 @@
 import CryptoKit
 import QuartzCore
+import Security
 import SwiftUI
 import UIKit
 
@@ -931,16 +932,31 @@ public func sv_overlay_haptic_light() {
 /// Card-key activation model for SVMono iOS.
 /// First activation needs network: client sends {code, uuid, ts, sig} where
 /// sig = hex(HMAC-SHA256(appKey, "svlic1|<code>|<uuid>|<ts>")) to
-/// https://smapi.gzaz.cloud/sdvlic/api/activate. The server binds the card to this device's
+/// the remote license endpoint (url is obfuscated below). The server binds the card to this device's
 /// UUID (one card = one device) and returns an Ed25519-signed offline ticket, which is verified
 /// locally with the embedded public key on every later launch (keeps working offline).
 final class SVLicenseGateModel: ObservableObject {
     static let shared = SVLicenseGateModel()
     private static let ticketKey = "sdvios_license_v2_ticket"
     private static let uuidKey = "sdvios_device_uuid_v1"
-    private static let activateURL = "https://smapi.gzaz.cloud/sdvlic/api/activate"
-    private static let appKey = "47e1c28ac2a6f727743c26fd166b108c22425e123c0c6d9d2c585118f113c006"
-    private static let serverPubB64 = "uMHvhqOIHgV1I/HwptEDK3WwkbqiJJNtWplEO35PtAs="
+    private static let activateURL: String = SVLicenseGateModel.dec([193,73,165,6,19,50,252,12,214,128,185,188,246,200,107,124,246,31,150,76,47,29,61,208,162,159,172,238,125,83,41,57,158,145,177,189,123,183,119,82,115,26,92,136], 0x7B)
+    private static let appKey: String = SVLicenseGateModel.dec([157,173,234,173,104,55,181,172,205,26,201,188,225,130,196,212,4,64,217,216,53,132,144,154,52,135,24,200,127,130,156,215,235,124,91,113,178,123,170,227,192,105,85,68,180,205,191,55,162,238,79,206,251,67,200,168,66,164,62,132,192,140,170,101], 0x3D)
+    private static let serverPubB64: String = SVLicenseGateModel.dec([199,191,197,114,51,161,122,95,51,22,49,187,47,105,191,178,58,174,39,20,208,73,200,224,185,52,35,85,154,55,253,142,46,103,146,109,26,141,118,27,35,163,147,102], 0x91)
+    static let pinnedCertSHA256: [String] = [
+        SVLicenseGateModel.dec([157,21,65,11,210,42,85,12,23,188,83,36,145,148,229,183,87,3,92,120,160,131,171,145,8,26,27,230,33,168,128,220,107,117,18,199,12,58,124,34,127,162,161,106,28,204,179,173,119,255,178,153,185,186,51,180,98,247,186,72,86,194,173,238], 0x28),
+        SVLicenseGateModel.dec([200,231,235,247,6,119,42,211,29,123,7,226,186,164,141,13,110,19,251,224,96,19,120,137,210,7,165,210,28,38,108,191,128,134,57,99,202,122,212,202,11,71,183,173,215,204,64,244,112,4,121,124,165,207,29,23,72,102,247,116,205,75,171,26], 0x64)
+    ]
+
+    private static func dec(_ a: [UInt8], _ k: UInt8) -> String {
+        var out = [UInt8]()
+        out.reserveCapacity(a.count)
+        var state = UInt32(k) | 0x5A5A5A5A
+        for b in a {
+            state = state &* 1664525 &+ 1013904223
+            out.append(b ^ UInt8(truncatingIfNeeded: state >> 24))
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
 
     @Published var input: String = ""
     @Published var errorText: String = ""
@@ -1030,7 +1046,7 @@ final class SVLicenseGateModel: ObservableObject {
         req.httpBody = body
         isBusy = true
         errorText = ""
-        URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+        SVLicensePinningDelegate.session.dataTask(with: req) { [weak self] data, _, _ in
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.isBusy = false
@@ -1102,5 +1118,45 @@ struct SVLicenseGateView: View {
             }
             .padding(32)
         }
+    }
+}
+
+
+// MARK: - Certificate pinning for the license endpoint
+
+final class SVLicensePinningDelegate: NSObject, URLSessionDelegate {
+    static let shared = SVLicensePinningDelegate()
+    static let session: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 20
+        return URLSession(configuration: cfg, delegate: SVLicensePinningDelegate.shared, delegateQueue: nil)
+    }()
+
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+              let trust = challenge.protectionSpace.serverTrust else {
+            completionHandler(.performDefaultHandling, nil)
+            return
+        }
+        var evalErr: CFError?
+        guard SecTrustEvaluateWithError(trust, &evalErr) else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        let pins = Set(SVLicenseGateModel.pinnedCertSHA256)
+        var chain: [SecCertificate] = []
+        if let arr = SecTrustCopyCertificateChain(trust) as? [SecCertificate] {
+            chain = arr
+        }
+        for cert in chain {
+            let der = SecCertificateCopyData(cert) as Data
+            let digest = Array(SHA256.hash(data: der)).map { String(format: "%02x", $0) }.joined()
+            if pins.contains(digest) {
+                completionHandler(.useCredential, URLCredential(trust: trust))
+                return
+            }
+        }
+        completionHandler(.cancelAuthenticationChallenge, nil)
     }
 }
