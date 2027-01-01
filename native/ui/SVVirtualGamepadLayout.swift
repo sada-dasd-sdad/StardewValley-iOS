@@ -547,57 +547,25 @@ enum SVKeyCatalog {
         },
     ]
 
+    // 本整合包（lirs）里实际带热键功能的模组模板：仅 FashionSense + Portraiture
     static let modHotkeyTemplates: [SVControlTemplate] = [
-
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（手持镜/钓鱼/家具目录等）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（手持镜 / 肖像菜单 / 头像切换 / 修正肖像 / 画风切换）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
-        },        SVControlTemplate(id: "tpl_f1", title: "F1 · Lookup Anything 查物", detail: "查看光标下物品/NPC/作物详情") {
-            SVVirtualControlItem(kind: .miniButton, label: "F1", accent: .wood, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_f2", title: "F2 · 常用模组菜单", detail: "GMCM / 调试模组常用键") {
-            SVVirtualControlItem(kind: .miniButton, label: "F2", accent: .wood, action: .key(scancode: 59, keycode: 1073741883), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_p", title: "P · CJB Cheats Menu", detail: "CJB 作弊菜单默认热键") {
-            SVVirtualControlItem(kind: .miniButton, label: "P", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_i", title: "I · CJB Item Spawner", detail: "CJB 刷物菜单默认热键") {
-            SVVirtualControlItem(kind: .miniButton, label: "I", accent: .gold, action: .key(scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_k", title: "K · 模组快捷键 K", detail: "便携箱子 / 自动化等常用键") {
-            SVVirtualControlItem(kind: .miniButton, label: "K", accent: .wood, action: .key(scancode: 14, keycode: 107), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_u", title: "U · 模组快捷键 U", detail: "Automate 叠加显示等常用键") {
-            SVVirtualControlItem(kind: .miniButton, label: "U", accent: .wood, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_b_mod", title: "B · 模组快捷键 B", detail: "Chests Anywhere 等常用键") {
-            SVVirtualControlItem(kind: .miniButton, label: "B", accent: .wood, action: .key(scancode: 5, keycode: 98), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_r", title: "R · 模组快捷键 R", detail: "常用交互 / 骑马召回键") {
-            SVVirtualControlItem(kind: .miniButton, label: "R", accent: .wood, action: .key(scancode: 21, keycode: 114), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_h", title: "H · 手持镜（FashionSense）", detail: "打开时尚感手持镜换装界面") {
+        SVControlTemplate(id: "tpl_h", title: "H · 手持镜（FashionSense）", detail: "随时打开时尚手镜换装界面") {
             SVVirtualControlItem(kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_j", title: "J · 招待配偶", detail: "Treat Your Spouse 互动菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "招待配偶", accent: .wood, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_pt_menu", title: "M · 肖像菜单（Portraiture）", detail: "打开 Portraiture 肖像菜单") {
+            SVVirtualControlItem(kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 16, keycode: 109), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_f5", title: "F5 · 自动钓鱼", detail: "FishingAssistant 自动钓鱼开关") {
-            SVVirtualControlItem(kind: .miniButton, label: "自动钓鱼", accent: .green, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_pt_change", title: "P · 头像切换（Portraiture）", detail: "切换 NPC 头像/立绘") {
+            SVVirtualControlItem(kind: .miniButton, label: "头像切换", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_f6", title: "F6 · 钓鱼设置", detail: "FishingAssistant 设置菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "钓鱼设置", accent: .green, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_pt_fix", title: "O · 修正肖像（Portraiture）", detail: "修正/复位当前肖像") {
+            SVVirtualControlItem(kind: .miniButton, label: "修正肖像", accent: .wood, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_f7", title: "F7 · 肖像菜单", detail: "Portraiture 头像切换菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_f8", title: "F8 · 浪漫剧情", detail: "Romanceable Rasmodius 剧情/事件") {
-            SVVirtualControlItem(kind: .miniButton, label: "浪漫剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_f9", title: "F9 · 家具目录", detail: "Happy Home Designer / 家具目录") {
-            SVVirtualControlItem(kind: .miniButton, label: "家具目录", accent: .gold, action: .key(scancode: 66, keycode: 1073741890), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_f10", title: "F10 · 共享冰箱", detail: "Shared Fridge With Spouse 共享冰箱") {
-            SVVirtualControlItem(kind: .miniButton, label: "共享冰箱", accent: .lavender, action: .key(scancode: 67, keycode: 1073741891), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_pt_style", title: "I · 画风切换（Portraiture）", detail: "切换肖像画风") {
+            SVVirtualControlItem(kind: .miniButton, label: "画风切换", accent: .wood, action: .key(scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
         },
     ]
 }
