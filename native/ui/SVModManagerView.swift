@@ -772,6 +772,27 @@ struct SVModManagerView: View {
             .background(Capsule().fill(color))
     }
 
+    @ViewBuilder
+    private func controlModeChip(_ title: String, _ value: Int) -> some View {
+        let on = state.controlMode == value
+        Button {
+            state.controlMode = value
+            state.showToast(value == 2 ? "已切换：点触寻路优先（隐藏摇杆/十字键）" : "已切换：\(title)", duration: 2.0)
+        } label: {
+            Text(title)
+                .font(.system(size: 12, weight: on ? .bold : .regular))
+                .foregroundColor(on ? Color.white : Color.secondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(on ? Color.orange : Color.secondary.opacity(0.16))
+                )
+        }
+        .buttonStyle(.borderless)
+    }
+
     private var diagnosticsAndTouchTab: some View {
         List {
             Section("星露谷简约虚拟手柄与自定义排版") {
@@ -826,10 +847,16 @@ struct SVModManagerView: View {
                     }
                 }
 
-                Picker("操控模式", selection: $state.controlMode) {
-                    Text("混合（点触 + 虚拟手柄）").tag(0)
-                    Text("纯虚拟手柄").tag(1)
-                    Text("点触寻路优先（隐藏摇杆/十字键）").tag(2)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("操控模式").font(.caption).foregroundColor(.secondary)
+                    HStack(spacing: 8) {
+                        controlModeChip("混合", 0)
+                        controlModeChip("纯虚拟手柄", 1)
+                        controlModeChip("点触寻路优先", 2)
+                    }
+                    Text(state.controlMode == 2 ? "当前：点触寻路优先（摇杆/十字键已隐藏）" : "当前：\(state.controlMode == 1 ? "纯虚拟手柄" : "混合（点触 + 虚拟手柄）")")
+                        .font(.caption2)
+                        .foregroundColor(state.controlMode == 2 ? .orange : .secondary)
                 }
                 Toggle("矿洞自动攻击附近怪物", isOn: $state.autoAttackEnabled)
                 Toggle("虚拟按键轻震动反馈", isOn: $layoutStore.hapticsEnabled)

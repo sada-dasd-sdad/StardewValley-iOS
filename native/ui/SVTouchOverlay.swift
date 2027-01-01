@@ -27,8 +27,9 @@ struct SVRootOverlayView: View {
 
     private var visibleControls: [SVVirtualControlItem] {
         guard !state.isHudHidden && !state.controllerConnected else { return [] }
-        if state.controlMode == 2 {
-            // Tap-to-move mode hides movement controls while keeping user's utility/action buttons available
+        // 点触寻路优先（2）：隐藏摇杆/十字键。Swift 状态或原生状态任一为 2 都生效，
+        // 避免设置切换后 SwiftUI 未及时刷新时摇杆残留。
+        if state.controlMode == 2 || Int(sv_touch_get_control_mode()) == 2 {
             return layoutStore.controls.filter { !$0.isMovementControl }
         }
         return layoutStore.controls

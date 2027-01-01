@@ -109,7 +109,13 @@ final class SVOverlayState: ObservableObject {
     @Published var controlMode: Int = 0 { // 0=Hybrid, 1=VirtualPad, 2=TapToMove
         didSet {
             sv_touch_set_control_mode(Int32(controlMode))
+            if controlMode == 2 {
+                // 切到点触寻路：松掉可能卡住的摇杆输入
+                sv_input_set_joystick(0, 0)
+            }
             saveConfig()
+            let logLine = "sv_touch: controlMode -> \(controlMode)"
+            logLine.withCString { sv_bridge_log_line($0) }
         }
     }
     @Published var autoAttackEnabled: Bool = true {
