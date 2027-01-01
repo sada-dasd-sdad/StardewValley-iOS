@@ -399,20 +399,9 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：只放本整合包（醒醒补药睡了）里实际带热键功能的模组（键位与各模组 config.json 一致）
-    //   EventRepeater：EmergencySkip = LeftControl + S / ShowInfo = LeftControl + I / NormalSkip = LeftAlt + S
-    //   SDV-Radiance：TunerKey = F6（实时调色器）/ ToggleKey = F7（特效总开关）
-    //   NPCMapLocations：MenuKey = F8（原默认 Tab 与游戏工具栏切换冲突，已改 F8）
-    //     MinimapToggleKey = N（原默认 OemPipe 键，换成字母键避免布局问题）/ TooltipKey = Space
+    // 热键菜单条目：只保留「手持镜」（FashionSense 时尚手镜，QuickMenuKey = H）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_er_emergency", kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_er_showinfo", kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_er_normal", kind: .miniButton, label: "正常跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_rad_tuner", kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_rad_toggle", kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_map_minimap", kind: .miniButton, label: "小地图开关", accent: .green, action: .key(scancode: 17, keycode: 110), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_map_tooltip", kind: .miniButton, label: "地图提示", accent: .gold, action: .key(scancode: 44, keycode: 32), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_map_menu", kind: .miniButton, label: "地图菜单", accent: .gold, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_h", kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -552,34 +541,13 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（醒醒补药睡了）里实际带热键功能的模组模板：EventRepeater + SDV-Radiance + NPCMapLocations
+    // 本整合包只保留一个手持镜热键（FashionSense QuickMenuKey = H）
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（紧急跳过 / 显示信息 / 正常跳过 / 调色器 / 光影开关 / 小地图开关 / 地图提示 / 地图菜单）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（手持镜）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_er_emergency", title: "Ctrl+S · 紧急跳过（EventRepeater）", detail: "事件中强制跳过当前事件并继续游戏") {
-            SVVirtualControlItem(kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_er_showinfo", title: "Ctrl+I · 显示信息（EventRepeater）", detail: "开关 EventRepeater 的 HUD 提示消息") {
-            SVVirtualControlItem(kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_er_normal", title: "Alt+S · 正常跳过（EventRepeater）", detail: "中断当前事件并临时标记为已看，可再次触发") {
-            SVVirtualControlItem(kind: .miniButton, label: "正常跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_rad_tuner", title: "F6 · 调色器（SDV-Radiance）", detail: "打开实时调色器叠加层，边看画面边调光影") {
-            SVVirtualControlItem(kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_rad_toggle", title: "F7 · 光影开关（SDV-Radiance）", detail: "即时开启/关闭整套光影后处理，方便对比") {
-            SVVirtualControlItem(kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_map_minimap", title: "N · 小地图开关（NPCMapLocations）", detail: "显示/隐藏屏幕上的小地图") {
-            SVVirtualControlItem(kind: .miniButton, label: "小地图开关", accent: .green, action: .key(scancode: 17, keycode: 110), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_map_tooltip", title: "Space · 地图提示（NPCMapLocations）", detail: "在地图界面循环切换 NPC 名字提示模式") {
-            SVVirtualControlItem(kind: .miniButton, label: "地图提示", accent: .gold, action: .key(scancode: 44, keycode: 32), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_map_menu", title: "F8 · 地图菜单（NPCMapLocations）", detail: "打开地图页并进入 NPCMapLocations 的设置（原 Tab 键已让出）") {
-            SVVirtualControlItem(kind: .miniButton, label: "地图菜单", accent: .gold, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_h", title: "H · 手持镜（FashionSense）", detail: "随时打开时尚手镜换装界面") {
+            SVVirtualControlItem(kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45)
         },
     ]
 }
