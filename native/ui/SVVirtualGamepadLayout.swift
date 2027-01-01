@@ -399,18 +399,15 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目（键位与各模组 config.json 保持一致）
+    // 热键菜单条目：只放本整合包（lirs）里实际带热键功能的模组
+    //   FashionSense「时尚手镜」 QuickMenuKey = H
+    //   Portraiture：menuKey = M / changeKey = P / fixPortraitKey = O / styleChangeKey = I（模组默认键位）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
         SVVirtualControlItem(id: "hk_h", kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
         SVVirtualControlItem(id: "hk_m", kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 16, keycode: 109), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_l", kind: .miniButton, label: "头像切换", accent: .gold, action: .key(scancode: 15, keycode: 108), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_p", kind: .miniButton, label: "配偶帮手", accent: .wood, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_j", kind: .miniButton, label: "招待配偶", accent: .wood, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_f8", kind: .miniButton, label: "浪漫剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_f9", kind: .miniButton, label: "家具目录", accent: .gold, action: .key(scancode: 66, keycode: 1073741890), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_f10", kind: .miniButton, label: "共享冰箱", accent: .lavender, action: .key(scancode: 67, keycode: 1073741891), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_f5", kind: .miniButton, label: "自动钓鱼", accent: .green, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_f6", kind: .miniButton, label: "钓鱼设置", accent: .green, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_p", kind: .miniButton, label: "头像切换", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_o", kind: .miniButton, label: "修正肖像", accent: .wood, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_i", kind: .miniButton, label: "画风切换", accent: .wood, action: .key(scancode: 12, keycode: 105), normX: 0.5, normY: 0.45),
     ]
 
 }
