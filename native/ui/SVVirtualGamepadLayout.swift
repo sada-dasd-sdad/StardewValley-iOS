@@ -399,9 +399,17 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：只保留「礼物助手」（Gift Taste Helper）一个热键，绑定 G 键
+    // 热键菜单条目：本整合包（海盗船长）里真正带功能热键的模组
+    //   EventRepeater：EmergencySkip = LeftControl + S / ShowInfo = LeftControl + I / NormalSkip = LeftAlt + S
+    //   SDV-Radiance：TunerKey = F6（实时调色器）/ ToggleKey = F7（特效总开关）
+    //   HappyBirthday：KeyBinding = O（未选生日时打开生日选择界面）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_gift_helper", kind: .miniButton, label: "礼物助手", accent: .sky, action: .key(scancode: 10, keycode: 103), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_er_emergency", kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_er_showinfo", kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_er_normal", kind: .miniButton, label: "正常跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_rad_tuner", kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_rad_toggle", kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_hb_menu", kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -541,13 +549,28 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包只保留「礼物助手」热键（Gift Taste Helper，绑 G 键）
+    // 本整合包（海盗船长）里真正带功能热键的模组模板：EventRepeater + SDV-Radiance + HappyBirthday
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（礼物助手）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（紧急跳过 / 显示信息 / 正常跳过 / 调色器 / 光影开关 / 生日设置）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_gift_helper", title: "G · 礼物助手（Gift Taste Helper）", detail: "查看 NPC 喜爱的礼物") {
-            SVVirtualControlItem(kind: .miniButton, label: "礼物助手", accent: .sky, action: .key(scancode: 10, keycode: 103), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_er_emergency", title: "Ctrl+S · 紧急跳过（EventRepeater）", detail: "事件中强制跳过当前事件并继续游戏") {
+            SVVirtualControlItem(kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_er_showinfo", title: "Ctrl+I · 显示信息（EventRepeater）", detail: "开关 EventRepeater 的 HUD 提示消息") {
+            SVVirtualControlItem(kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_er_normal", title: "Alt+S · 正常跳过（EventRepeater）", detail: "中断当前事件并临时标记为已看，可再次触发") {
+            SVVirtualControlItem(kind: .miniButton, label: "正常跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_rad_tuner", title: "F6 · 调色器（SDV-Radiance）", detail: "打开实时调色器叠加层，边看画面边调光影") {
+            SVVirtualControlItem(kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_rad_toggle", title: "F7 · 光影开关（SDV-Radiance）", detail: "即时开启/关闭整套光影后处理，方便对比") {
+            SVVirtualControlItem(kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_hb_menu", title: "O · 生日设置（HappyBirthday）", detail: "还没有选择生日时，打开生日选择界面") {
+            SVVirtualControlItem(kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45)
         },
     ]
 }
