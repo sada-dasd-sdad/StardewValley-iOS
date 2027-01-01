@@ -19,6 +19,9 @@ public static class MobileTouchController
     [DllImport("__Internal", EntryPoint = "sv_touch_get_control_mode")]
     private static extern int NativeGetControlMode();
 
+    [DllImport("__Internal", EntryPoint = "sv_input_set_joystick")]
+    private static extern void NativeSetJoystick(float dx, float dy);
+
     [DllImport("__Internal", EntryPoint = "sv_touch_get_auto_attack")]
     private static extern int NativeGetAutoAttack();
 
@@ -195,6 +198,23 @@ public static class MobileTouchController
     private static FieldInfo? farmerControllerField;
     private static Type? pointType;
     private static ConstructorInfo? pathFindCtor;
+
+    // ---- Tap-to-walk (点触寻路优先) joystick-steered path state ----
+    private static bool tapWalkActive;
+    private static object? tapWalkPath;               // Stack<Point> from PathFindController
+    private static object? tapWalkLocation;
+    private static int tapWalkTargetX, tapWalkTargetY; // tile the user tapped
+    private static bool tapWalkTargetBlocked;          // tapped tile not walkable (door / object) -> push into it
+    private static int tapWalkPushTicks;
+    private static int tapWalkStuckTicks;
+    private static float tapWalkLastCx = float.NaN, tapWalkLastCy = float.NaN;
+    private static PropertyInfo? stackCountProp;
+    private static MethodInfo? stackPeekMethod;
+    private static MethodInfo? stackPopMethod;
+    private static FieldInfo? pfcPathField;
+    private static MethodInfo? charGetBoundingBoxMethod;
+    private static FieldInfo? rectXField, rectYField, rectWidthField, rectHeightField;
+    private static FieldInfo? pointXField, pointYField;
     private static Func<byte>? getGameModeFast;
     private static Func<object?>? getActiveMenuFast;
     private static Func<object?>? getCurrentLocationFast;
@@ -889,6 +909,8 @@ public static class MobileTouchController
                     while (NativePopTap(out _, out _, out _) != 0) { }
                 }
             }
+
+            UpdateTapWalk();
         }
         catch
         {
@@ -1041,6 +1063,24 @@ public static class MobileTouchController
             });
             if (pathFindCtor != null)
                 pointType = pathFindCtor.GetParameters()[2].ParameterType;
+            pfcPathField = pfcType.GetField("pathToEndPoint", BindingFlags.Public | BindingFlags.Instance);
+        }
+        if (pointType != null)
+        {
+            pointXField = pointType.GetField("X");
+            pointYField = pointType.GetField("Y");
+        }
+        if (farmerType != null)
+        {
+            charGetBoundingBoxMethod = farmerType.GetMethod("GetBoundingBox", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
+            if (charGetBoundingBoxMethod != null)
+            {
+                Type rt = charGetBoundingBoxMethod.ReturnType;
+                rectXField = rt.GetField("X");
+                rectYField = rt.GetField("Y");
+                rectWidthField = rt.GetField("Width");
+                rectHeightField = rt.GetField("Height");
+            }
         }
 
         // Bind hot static & GameTime property getters/setters to typed delegates once to eliminate
@@ -1446,7 +1486,7 @@ public static class MobileTouchController
 
     private static void TryHandleTapToMove(float screenX, float screenY, int controlMode)
     {
-        if (NativeIsMovementActive() != 0)
+        if (controlMode != 2 && NativeIsMovementActive() != 0)
             return;
         int curMode = gameModeProp?.GetValue(null) is byte gm ? gm : -1;
         if (curMode != 3)
@@ -1505,20 +1545,284 @@ public static class MobileTouchController
                 float dy = tileY - pTileY;
                 float minDist = (controlMode == 0) ? 2.2f : 1.1f;
                 if (dx * dx + dy * dy <= minDist * minDist)
+                {
+                    // 点在脚下/手边的格子：就是普通点击交互，同时停掉正在走的点触寻路
+                    if (controlMode == 2 && tapWalkActive)
+                        StopTapWalk();
                     return;
+                }
             }
         }
 
-        // Assign PathFindController on player.controller if tile is within reasonable range and not already adjacent.
-        if (pathFindCtor == null || pointType == null)
+        if (controlMode != 2)
+        {
+            // 混合模式沿用旧行为：设置 PathFindController
+            if (pathFindCtor == null || pointType == null)
+                return;
+            object? targetPoint = Activator.CreateInstance(pointType, tileX, tileY);
+            if (targetPoint == null)
+                return;
+            object? controller = pathFindCtor.Invoke(new[] { player, location, targetPoint, (object)2 });
+            farmerControllerField?.SetValue(player, controller);
+            return;
+        }
+
+        // ---- mode 2 (点触寻路优先)：A* 求路径，但移动交给虚拟摇杆通道（WASD 按键），
+        //      和摇杆走的是同一套移动代码 → 不卡顿；踩到门/传送格同样会触发 warp ----
+        BeginTapWalk(player, location, tileX, tileY);
+    }
+
+    private static void BeginTapWalk(object player, object location, int tileX, int tileY)
+    {
+        if (tapWalkActive)
+            StopTapWalk();
+
+        object? path = null;
+        bool blocked = false;
+        if (!TryBuildTapPath(player, location, tileX, tileY, out path))
+        {
+            // 点到的格子不可走（门/障碍/水）：找最近的可达邻格作为路径终点，到达后继续往目标格顶
+            blocked = true;
+            int ptx = 0, pty = 0;
+            object? pPos = characterPosProp?.GetValue(player);
+            if (pPos != null && vec2XField != null && vec2YField != null)
+            {
+                ptx = (int)(((vec2XField.GetValue(pPos) is float fx ? fx : 0f) / 64f) + 0.5f);
+                pty = (int)(((vec2YField.GetValue(pPos) is float fy ? fy : 0f) / 64f) + 0.5f);
+            }
+            int bestD = int.MaxValue;
+            object? bestPath = null;
+            for (int oy = -1; oy <= 1; oy++)
+            {
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    if (ox == 0 && oy == 0)
+                        continue;
+                    int nx = tileX + ox, ny = tileY + oy;
+                    object? cpath;
+                    if (!TryBuildTapPath(player, location, nx, ny, out cpath) || cpath == null)
+                        continue;
+                    int d = Math.Abs(nx - ptx) + Math.Abs(ny - pty);
+                    if (d < bestD)
+                    {
+                        bestD = d;
+                        bestPath = cpath;
+                    }
+                }
+            }
+            path = bestPath;
+        }
+        if (path == null)
             return;
 
+        tapWalkPath = path;
+        tapWalkLocation = location;
+        tapWalkTargetX = tileX;
+        tapWalkTargetY = tileY;
+        tapWalkTargetBlocked = blocked;
+        tapWalkActive = true;
+        tapWalkPushTicks = 0;
+        tapWalkStuckTicks = 0;
+        tapWalkLastCx = float.NaN;
+        tapWalkLastCy = float.NaN;
+
+        if (stackPeekMethod == null || stackPopMethod == null || stackCountProp == null)
+        {
+            Type st = path.GetType();
+            stackCountProp = st.GetProperty("Count");
+            stackPeekMethod = st.GetMethod("Peek", Type.EmptyTypes);
+            stackPopMethod = st.GetMethod("Pop", Type.EmptyTypes);
+        }
+    }
+
+    private static bool TryBuildTapPath(object player, object location, int tileX, int tileY, out object? path)
+    {
+        path = null;
+        if (pathFindCtor == null || pointType == null || pfcPathField == null)
+            return false;
         object? targetPoint = Activator.CreateInstance(pointType, tileX, tileY);
         if (targetPoint == null)
-            return;
+            return false;
+        try
+        {
+            object? controller = pathFindCtor.Invoke(new[] { player, location, targetPoint, (object)-1 });
+            path = controller != null ? pfcPathField.GetValue(controller) : null;
+        }
+        catch
+        {
+            path = null;
+        }
+        return path != null;
+    }
 
-        object? controller = pathFindCtor.Invoke(new[] { player, location, targetPoint, (object)2 });
-        farmerControllerField?.SetValue(player, controller);
+    private static void StopTapWalk()
+    {
+        tapWalkActive = false;
+        tapWalkPath = null;
+        tapWalkLocation = null;
+        tapWalkTargetBlocked = false;
+        tapWalkPushTicks = 0;
+        tapWalkStuckTicks = 0;
+        tapWalkLastCx = float.NaN;
+        tapWalkLastCy = float.NaN;
+        try { NativeSetJoystick(0f, 0f); } catch { }
+    }
+
+    private static bool TryGetPlayerCenter(object player, out float cx, out float cy)
+    {
+        cx = 0f;
+        cy = 0f;
+        if (charGetBoundingBoxMethod == null || rectXField == null || rectYField == null || rectWidthField == null || rectHeightField == null)
+            return false;
+        try
+        {
+            object? box = charGetBoundingBoxMethod.Invoke(player, null);
+            if (box == null)
+                return false;
+            float x = rectXField.GetValue(box) is int ix ? ix : 0;
+            float y = rectYField.GetValue(box) is int iy ? iy : 0;
+            float w = rectWidthField.GetValue(box) is int iw ? iw : 0;
+            float h = rectHeightField.GetValue(box) is int ih ? ih : 0;
+            cx = x + w * 0.5f;
+            cy = y + h * 0.5f;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>每帧驱动点触寻路：沿 A* 路径给虚拟摇杆喂方向键（与手柄摇杆完全同一套移动通道）。</summary>
+    private static void UpdateTapWalk()
+    {
+        if (!tapWalkActive)
+            return;
+        try
+        {
+            if (NativeGetControlMode() != 2)
+            {
+                StopTapWalk();
+                return;
+            }
+            if (ReadGameModeFast() != 3)
+            {
+                StopTapWalk();
+                return;
+            }
+            object? menu = getActiveMenuFast != null ? getActiveMenuFast() : activeMenuProp?.GetValue(null);
+            if (menu != null)
+            {
+                StopTapWalk();
+                return;
+            }
+            if (currentEventProp?.GetValue(null) != null || currentMinigameProp?.GetValue(null) != null)
+            {
+                StopTapWalk();
+                return;
+            }
+            object? player = playerProp?.GetValue(null);
+            object? location = currentLocationProp?.GetValue(null);
+            if (player == null || location == null || !ReferenceEquals(location, tapWalkLocation))
+            {
+                StopTapWalk();
+                return;
+            }
+            if (farmerUsingToolProp?.GetValue(player) is true)
+            {
+                StopTapWalk();
+                return;
+            }
+            if (tapWalkPath == null || stackPeekMethod == null || stackPopMethod == null || stackCountProp == null || pointXField == null || pointYField == null)
+            {
+                StopTapWalk();
+                return;
+            }
+            if (!TryGetPlayerCenter(player, out float cx, out float cy))
+            {
+                StopTapWalk();
+                return;
+            }
+
+            // 吃掉已经走到的路径节点
+            int guard = 0;
+            while (stackCountProp.GetValue(tapWalkPath) is int cnt && cnt > 0 && guard++ < 12)
+            {
+                object? node = stackPeekMethod.Invoke(tapWalkPath, null);
+                if (node == null)
+                    break;
+                int nx = (int)(pointXField.GetValue(node) ?? 0);
+                int ny = (int)(pointYField.GetValue(node) ?? 0);
+                float tx = nx * 64f + 32f, ty = ny * 64f + 32f;
+                if (MathF.Abs(cx - tx) <= 14f && MathF.Abs(cy - ty) <= 14f)
+                {
+                    stackPopMethod.Invoke(tapWalkPath, null);
+                    continue;
+                }
+                break;
+            }
+
+            bool pathDone = (stackCountProp.GetValue(tapWalkPath) is int left && left <= 0);
+            float goalX, goalY;
+            if (!pathDone)
+            {
+                object? node = stackPeekMethod.Invoke(tapWalkPath, null);
+                if (node == null)
+                {
+                    StopTapWalk();
+                    return;
+                }
+                int nx = (int)(pointXField.GetValue(node) ?? 0);
+                int ny = (int)(pointYField.GetValue(node) ?? 0);
+                goalX = nx * 64f + 32f;
+                goalY = ny * 64f + 32f;
+            }
+            else if (tapWalkTargetBlocked)
+            {
+                // 走到门/障碍旁边：继续朝被点的格子顶（门=踩进去立刻传送/切场景）
+                goalX = tapWalkTargetX * 64f + 32f;
+                goalY = tapWalkTargetY * 64f + 32f;
+                tapWalkPushTicks++;
+                if (tapWalkPushTicks > 45)
+                {
+                    StopTapWalk();
+                    return;
+                }
+                if (MathF.Abs(cx - goalX) <= 6f && MathF.Abs(cy - goalY) <= 6f)
+                {
+                    StopTapWalk();
+                    return;
+                }
+            }
+            else
+            {
+                StopTapWalk();
+                return;
+            }
+
+            float dx = goalX - cx, dy = goalY - cy;
+            float jx = Math.Clamp(dx / 16f, -1f, 1f);
+            float jy = Math.Clamp(dy / 16f, -1f, 1f);
+            NativeSetJoystick(jx, jy);
+
+            // 卡住检测
+            if (float.IsNaN(tapWalkLastCx) || MathF.Abs(cx - tapWalkLastCx) > 0.2f || MathF.Abs(cy - tapWalkLastCy) > 0.2f)
+            {
+                tapWalkLastCx = cx;
+                tapWalkLastCy = cy;
+                tapWalkStuckTicks = 0;
+            }
+            else
+            {
+                tapWalkStuckTicks++;
+                if (tapWalkStuckTicks > 45)
+                    StopTapWalk();
+            }
+        }
+        catch
+        {
+            StopTapWalk();
+        }
     }
 
     private static void TryAutoAttackNearbyMonster()
