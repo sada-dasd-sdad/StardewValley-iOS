@@ -399,9 +399,9 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：只保留「手持镜」（FashionSense 时尚手镜，QuickMenuKey = H）
+    // 热键菜单条目：只保留「查找一切」（Lookup Anything，ToggleLookup = F1）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_h", kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_lookup", kind: .miniButton, label: "查找一切", accent: .sky, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -541,13 +541,13 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包只保留一个手持镜热键（FashionSense QuickMenuKey = H）
+    // 本整合包只保留「查找一切」热键（Lookup Anything ToggleLookup = F1）
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（手持镜）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（查找一切）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_h", title: "H · 手持镜（FashionSense）", detail: "随时打开时尚手镜换装界面") {
-            SVVirtualControlItem(kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_lookup", title: "F1 · 查找一切（Lookup Anything）", detail: "查看准星/点击目标的详细信息") {
+            SVVirtualControlItem(kind: .miniButton, label: "查找一切", accent: .sky, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
         },
     ]
 }
