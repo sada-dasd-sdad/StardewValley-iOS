@@ -520,6 +520,7 @@ final class SVOverlayState: ObservableObject {
 final class SVOverlayHost {
     static let shared = SVOverlayHost()
     private weak var hostWindow: UIWindow?
+    var hostWindowForLayout: UIWindow? { hostWindow }
     private var overlayContainer: SVPassthroughView?
     private var hostingController: UIHostingController<SVRootOverlayView>?
     private weak var presentedModManager: UIViewController?
@@ -593,8 +594,20 @@ final class SVOverlayHost {
         CFRunLoopRunInMode(CFRunLoopMode.defaultMode, 0.002, false)
     }
 
+    private var lastHudKeysLog = ""
+
     func updateHudHitRects(_ rects: [String: CGRect]) {
-        hudHitRects = rects
+        let apply = {
+            self.hudHitRects = rects
+            let keys = rects.keys.sorted().joined(separator: ",")
+            if keys != self.lastHudKeysLog {
+                self.lastHudKeysLog = keys
+                let g = rects["gear"].map { "\(Int($0.origin.x)),\(Int($0.origin.y)) \(Int($0.size.width))x\(Int($0.size.height))" } ?? "nil"
+                let line = "hudHitRects: keys=[\(keys)] gear=\(g)"
+                line.withCString { sv_bridge_log_line($0) }
+            }
+        }
+        if Thread.isMainThread { apply() } else { DispatchQueue.main.async(execute: apply) }
     }
 
     func isPointInHud(_ windowPoint: CGPoint) -> Bool {
@@ -609,6 +622,15 @@ final class SVOverlayHost {
         for rect in hudHitRects.values {
             if !rect.isEmpty && rect.insetBy(dx: -2, dy: -2).contains(windowPoint) {
                 return true
+            }
+        }
+        // Fallback: if SwiftUI never delivered the gear rect, still accept the right-edge utility bar band.
+        if let win = hostWindow, !SVOverlayState.shared.isHudHidden {
+            let b = win.bounds
+            let g = hudHitRects["gear"]
+            if b.width > 0 && (g == nil || (g?.isEmpty ?? true)) {
+                let band = CGRect(x: b.width - 72, y: 0, width: 72, height: b.height)
+                if band.contains(windowPoint) { return true }
             }
         }
         return false
@@ -702,7 +724,13 @@ final class SVOverlayHost {
             if let existing = self.presentedModManager, existing.presentingViewController != nil {
                 return
             }
-            guard let presenter = self.topPresenter() else { return }
+            let root = self.hostWindow?.rootViewController
+            let diag = "openModManager: hostWindow=\(self.hostWindow != nil) rootVC=\(root.map { String(describing: type(of: $0)) } ?? "nil") presenting=\(root?.presentedViewController.map { String(describing: type(of: $0)) } ?? "nil")"
+            diag.withCString { sv_bridge_log_line($0) }
+            guard let presenter = self.topPresenter() ?? self.fallbackPresenter() else {
+                "openModManager: no presenter -> abort".withCString { sv_bridge_log_line($0) }
+                return
+            }
             SVOverlayState.shared.isModManagerPresented = true
             SVDirectTouchUIView.resetAll()
             self.overlayContainer?.isHidden = true
@@ -715,6 +743,19 @@ final class SVOverlayHost {
             }
             self.presentedModManager = modal
             presenter.present(modal, animated: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self, weak modal] in
+                guard let self, let modal else { return }
+                if modal.presentingViewController == nil && modal.view.window == nil {
+                    "openModManager: present had no effect -> retry".withCString { sv_bridge_log_line($0) }
+                    if let alt = self.fallbackPresenter(), alt !== presenter {
+                        alt.present(modal, animated: false)
+                    } else {
+                        presenter.present(modal, animated: false)
+                    }
+                } else {
+                    "openModManager: presented ok".withCString { sv_bridge_log_line($0) }
+                }
+            }
         }
     }
 
@@ -830,6 +871,27 @@ final class SVOverlayHost {
             vc = presented
         }
         return vc
+    }
+
+    func fallbackPresenter() -> UIViewController? {
+        func topOf(_ vc: UIViewController?) -> UIViewController? {
+            var cur = vc
+            while let p = cur?.presentedViewController { cur = p }
+            return cur
+        }
+        if let w = hostWindow, w.rootViewController != nil, w.rootViewController?.viewIfLoaded?.window != nil {
+            return topOf(w.rootViewController)
+        }
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for w in ws.windows where w.rootViewController != nil {
+                if w.isKeyWindow { return topOf(w.rootViewController) }
+            }
+            for w in ws.windows where w.rootViewController != nil {
+                return topOf(w.rootViewController)
+            }
+        }
+        return nil
     }
 }
 

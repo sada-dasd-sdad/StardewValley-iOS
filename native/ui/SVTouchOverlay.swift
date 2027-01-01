@@ -25,6 +25,12 @@ struct SVRootOverlayView: View {
     @ObservedObject var layoutStore: SVTouchLayoutStore = .shared
     @State private var gearOffsetY: CGFloat = 0
 
+    // Keep the right-edge utility bar inside the touchable area on notched iPhones (landscape safe-area inset).
+    private var barTrailingPad: CGFloat {
+        let inset = SVOverlayHost.shared.hostWindowForLayout?.safeAreaInsets.right ?? 0
+        return inset > 0 ? inset + 6 : 10
+    }
+
     private var visibleControls: [SVVirtualControlItem] {
         guard !state.isHudHidden && !state.controllerConnected else { return [] }
         // 点触寻路优先（2）：隐藏摇杆/十字键。Swift 状态或原生状态任一为 2 都生效，
@@ -127,6 +133,7 @@ struct SVRootOverlayView: View {
                             }
 
                             Button {
+                                "hudbar: gear tapped".withCString { sv_bridge_log_line($0) }
                                 SVOverlayHost.shared.openModManager()
                             } label: {
                                 ZStack {
@@ -155,13 +162,13 @@ struct SVRootOverlayView: View {
                         }
                         .offset(y: gearOffsetY)
                         .svHudHitRegion("gear")
-                        .gesture(
-                            DragGesture(minimumDistance: 6)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 12)
                                 .onChanged { val in
                                     gearOffsetY = max(-140, min(140, val.translation.height))
                                 }
                         )
-                        .padding(.trailing, 10)
+                        .padding(.trailing, barTrailingPad)
                     }
                 }
 
