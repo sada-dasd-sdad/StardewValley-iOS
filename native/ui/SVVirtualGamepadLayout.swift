@@ -399,19 +399,23 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：只放本整合包（负负得正）里实际带热键功能的模组（键位与各模组默认键位一致）
-    //   Automate：ToggleOverlay = U（切换自动化配置覆层，默认 SButton 85）
-    //   HappyBirthday：KeyBinding = O（未选生日时打开生日设置界面，默认 SButton 79）
-    //   LookupAnything：ToggleLookup = F1 / ToggleSearch = LeftShift + F1 / ScrollUp = ↑ / ScrollDown = ↓ / PageUp / PageDown（默认键位）
+    // 热键菜单条目：只放本整合包（TT）里实际带热键功能的模组（键位与各模组 config.json 一致）
+    //   DynamicShader：PerspectiveToggleKey = F8（三维透视开关，SButton 119）
+    //   Automate：ToggleOverlay = U（自动化配置覆层开关，SButton 85）
+    //   UIInfoSuite2Alt：OpenCalendarKeybind = B / OpenQuestBoardKeybind = H / OpenSpecialOrdersBoardKeybind = J
+    //     OpenQiSpecialOrdersBoardKeybind = LeftControl + Q / HideTreesKeybind = F7 / OpenModOptionsKeybind = F6
+    //     OpenMonsterEradicationKeybind = F9 / ToggleMachineProcessingIcons = F10（OpenModOptions 默认 F8 与 DynamicShader 冲突，此处改为 F6）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
+        SVVirtualControlItem(id: "hk_ds_persp", kind: .miniButton, label: "三维透视", accent: .sky, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
         SVVirtualControlItem(id: "hk_auto_overlay", kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_hb_menu", kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_la_lookup", kind: .miniButton, label: "查询信息", accent: .sky, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_la_search", kind: .miniButton, label: "查询搜索", accent: .gold, action: .keyCombo(modScancode: 225, modKeycode: 1073742049, scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_la_scrollup", kind: .miniButton, label: "查询上滚", accent: .wood, action: .key(scancode: 82, keycode: 1073741906), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_la_scrolldown", kind: .miniButton, label: "查询下滚", accent: .wood, action: .key(scancode: 81, keycode: 1073741905), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_la_pageup", kind: .miniButton, label: "查询上页", accent: .wood, action: .key(scancode: 75, keycode: 1073741899), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_la_pagedown", kind: .miniButton, label: "查询下页", accent: .wood, action: .key(scancode: 78, keycode: 1073741902), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_calendar", kind: .miniButton, label: "日历", accent: .gold, action: .key(scancode: 5, keycode: 98), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_quest", kind: .miniButton, label: "任务板", accent: .gold, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_special", kind: .miniButton, label: "特别订单", accent: .gold, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_qi", kind: .miniButton, label: "齐先生订单", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 20, keycode: 113), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_hidetrees", kind: .miniButton, label: "隐藏树木", accent: .green, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_modoptions", kind: .miniButton, label: "模组选项", accent: .lavender, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_monster", kind: .miniButton, label: "消灭怪物", accent: .coral, action: .key(scancode: 66, keycode: 1073741890), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ui_machineicons", kind: .miniButton, label: "机器图标", accent: .wood, action: .key(scancode: 67, keycode: 1073741891), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -551,34 +555,40 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（负负得正）里实际带热键功能的模组模板：Automate + HappyBirthday + LookupAnything
+    // 本整合包（TT）里实际带热键功能的模组模板：DynamicShader + Automate + UIInfoSuite2Alt
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（自动化开关 / 生日设置 / 查询信息 / 查询搜索 / 查询上滚 / 查询下滚 / 查询上页 / 查询下页）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（三维透视 / 自动化开关 / 日历 / 任务板 / 特别订单 / 齐先生订单 / 隐藏树木 / 模组选项 / 消灭怪物 / 机器图标）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_ds_persp", title: "F8 · 三维透视（DynamicShader）", detail: "临时开关三维透视（景深/场景光照跟随透视）") {
+            SVVirtualControlItem(kind: .miniButton, label: "三维透视", accent: .sky, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
         },
         SVControlTemplate(id: "tpl_auto_overlay", title: "U · 自动化开关（Automate）", detail: "切换 Automate 的自动化配置覆层（显示机器/箱子/果树连接）") {
             SVVirtualControlItem(kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_hb_menu", title: "O · 生日设置（HappyBirthday）", detail: "还没有选择生日时，打开生日选择界面") {
-            SVVirtualControlItem(kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_calendar", title: "B · 日历（UIInfoSuite2Alt）", detail: "直接打开日历界面，菜单里再按一次关闭") {
+            SVVirtualControlItem(kind: .miniButton, label: "日历", accent: .gold, action: .key(scancode: 5, keycode: 98), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_la_lookup", title: "F1 · 查询信息（LookupAnything）", detail: "查询指针/点击位置目标的详细信息") {
-            SVVirtualControlItem(kind: .miniButton, label: "查询信息", accent: .sky, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_quest", title: "H · 任务板（UIInfoSuite2Alt）", detail: "打开任务板 / 公告栏") {
+            SVVirtualControlItem(kind: .miniButton, label: "任务板", accent: .gold, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_la_search", title: "Shift+F1 · 查询搜索（LookupAnything）", detail: "打开查询搜索框，搜索任意游戏内容") {
-            SVVirtualControlItem(kind: .miniButton, label: "查询搜索", accent: .gold, action: .keyCombo(modScancode: 225, modKeycode: 1073742049, scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_special", title: "J · 特别订单（UIInfoSuite2Alt）", detail: "打开特别订单板") {
+            SVVirtualControlItem(kind: .miniButton, label: "特别订单", accent: .gold, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_la_scrollup", title: "↑ · 查询上滚（LookupAnything）", detail: "查询窗口内容向上滚动") {
-            SVVirtualControlItem(kind: .miniButton, label: "查询上滚", accent: .wood, action: .key(scancode: 82, keycode: 1073741906), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_qi", title: "Ctrl+Q · 齐先生订单（UIInfoSuite2Alt）", detail: "打开齐先生的特别订单板") {
+            SVVirtualControlItem(kind: .miniButton, label: "齐先生订单", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 20, keycode: 113), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_la_scrolldown", title: "↓ · 查询下滚（LookupAnything）", detail: "查询窗口内容向下滚动") {
-            SVVirtualControlItem(kind: .miniButton, label: "查询下滚", accent: .wood, action: .key(scancode: 81, keycode: 1073741905), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_hidetrees", title: "F7 · 隐藏树木（UIInfoSuite2Alt）", detail: "切换树木可见性开/关（返回标题或重启后重置）") {
+            SVVirtualControlItem(kind: .miniButton, label: "隐藏树木", accent: .green, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_la_pageup", title: "PageUp · 查询上页（LookupAnything）", detail: "查询窗口内容向上翻一页") {
-            SVVirtualControlItem(kind: .miniButton, label: "查询上页", accent: .wood, action: .key(scancode: 75, keycode: 1073741899), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_modoptions", title: "F6 · 模组选项（UIInfoSuite2Alt）", detail: "直接打开 UI Info Suite 的设置页（原默认 F8 已避让给三维透视）") {
+            SVVirtualControlItem(kind: .miniButton, label: "模组选项", accent: .lavender, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_la_pagedown", title: "PageDown · 查询下页（LookupAnything）", detail: "查询窗口内容向下翻一页") {
-            SVVirtualControlItem(kind: .miniButton, label: "查询下页", accent: .wood, action: .key(scancode: 78, keycode: 1073741902), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ui_monster", title: "F9 · 消灭怪物（UIInfoSuite2Alt）", detail: "打开消灭怪物进度列表") {
+            SVVirtualControlItem(kind: .miniButton, label: "消灭怪物", accent: .coral, action: .key(scancode: 66, keycode: 1073741890), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_ui_machineicons", title: "F10 · 机器图标（UIInfoSuite2Alt）", detail: "切换机器加工图标的显示") {
+            SVVirtualControlItem(kind: .miniButton, label: "机器图标", accent: .wood, action: .key(scancode: 67, keycode: 1073741891), normX: 0.5, normY: 0.45)
         },
     ]
 }
