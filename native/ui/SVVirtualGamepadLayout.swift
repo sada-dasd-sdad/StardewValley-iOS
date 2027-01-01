@@ -399,15 +399,15 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：只放本整合包（lirs）里实际带热键功能的模组
-    //   FashionSense「时尚手镜」 QuickMenuKey = H
-    //   Portraiture：menuKey = M / changeKey = P / fixPortraitKey = O / styleChangeKey = I（模组默认键位）
+    // 热键菜单条目：只放本整合包（邪恶小咬吃雪饼）里实际带热键功能的模组
+    //   LongerFishingBar2：ShortenKey = [ / LengthenKey = ]（模组默认键位，SButton 219 / 221）
+    //   EventRepeater：EmergencySkip = LeftControl + S / ShowInfo = LeftControl + I / NormalSkip = LeftAlt + S（模组默认键位）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_h", kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_m", kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 16, keycode: 109), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_p", kind: .miniButton, label: "头像切换", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_o", kind: .miniButton, label: "修正肖像", accent: .wood, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_i", kind: .miniButton, label: "画风切换", accent: .wood, action: .key(scancode: 12, keycode: 105), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_lfb_short", kind: .miniButton, label: "绿条缩短", accent: .sky, action: .key(scancode: 47, keycode: 91), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_lfb_long", kind: .miniButton, label: "绿条加长", accent: .sky, action: .key(scancode: 48, keycode: 93), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_er_emergency", kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_er_showinfo", kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_er_normal", kind: .miniButton, label: "普通跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -547,25 +547,25 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（lirs）里实际带热键功能的模组模板：仅 FashionSense + Portraiture
+    // 本整合包（邪恶小咬吃雪饼）里实际带热键功能的模组模板：仅 LongerFishingBar2 + EventRepeater
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（手持镜 / 肖像菜单 / 头像切换 / 修正肖像 / 画风切换）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（绿条缩短 / 绿条加长 / 紧急跳过 / 显示信息 / 普通跳过）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_h", title: "H · 手持镜（FashionSense）", detail: "随时打开时尚手镜换装界面") {
-            SVVirtualControlItem(kind: .miniButton, label: "手持镜", accent: .sky, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_lfb_short", title: "[ · 绿条缩短（LongerFishingBar2）", detail: "钓鱼时缩短绿色钓鱼条，每次 -0.1 倍") {
+            SVVirtualControlItem(kind: .miniButton, label: "绿条缩短", accent: .sky, action: .key(scancode: 47, keycode: 91), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_pt_menu", title: "M · 肖像菜单（Portraiture）", detail: "打开 Portraiture 肖像菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "肖像菜单", accent: .gold, action: .key(scancode: 16, keycode: 109), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_lfb_long", title: "] · 绿条加长（LongerFishingBar2）", detail: "钓鱼时加长绿色钓鱼条，每次 +0.1 倍") {
+            SVVirtualControlItem(kind: .miniButton, label: "绿条加长", accent: .sky, action: .key(scancode: 48, keycode: 93), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_pt_change", title: "P · 头像切换（Portraiture）", detail: "切换 NPC 头像/立绘") {
-            SVVirtualControlItem(kind: .miniButton, label: "头像切换", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_er_emergency", title: "Ctrl+S · 紧急跳过（EventRepeater）", detail: "事件中强制跳过当前事件并继续游戏") {
+            SVVirtualControlItem(kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_pt_fix", title: "O · 修正肖像（Portraiture）", detail: "修正/复位当前肖像") {
-            SVVirtualControlItem(kind: .miniButton, label: "修正肖像", accent: .wood, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_er_showinfo", title: "Ctrl+I · 显示信息（EventRepeater）", detail: "开关 EventRepeater 的 HUD 提示消息") {
+            SVVirtualControlItem(kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_pt_style", title: "I · 画风切换（Portraiture）", detail: "切换肖像画风") {
-            SVVirtualControlItem(kind: .miniButton, label: "画风切换", accent: .wood, action: .key(scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_er_normal", title: "Alt+S · 普通跳过（EventRepeater）", detail: "中断当前事件并临时标记为已看，可再次触发") {
+            SVVirtualControlItem(kind: .miniButton, label: "普通跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
         },
     ]
 }

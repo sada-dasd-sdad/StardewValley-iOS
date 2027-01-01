@@ -1986,9 +1986,17 @@ private struct SVHotkeyMenuOverlayView: View {
                         Button {
                             SVTouchLayoutStore.shared.fireLightHaptic()
                             state.isHotkeyMenuVisible = false
-                            if case .key(let sc, let kc) = it.action {
+                            switch it.action {
+                            case .key(let sc, let kc):
                                 sv_input_push_key(sc, kc, 1)
                                 sv_input_push_key(sc, kc, 0)
+                            case .keyCombo(let msc, let mkc, let sc, let kc):
+                                sv_input_push_key(msc, mkc, 1)
+                                sv_input_push_key(sc, kc, 1)
+                                sv_input_push_key(sc, kc, 0)
+                                sv_input_push_key(msc, mkc, 0)
+                            default:
+                                break
                             }
                         } label: {
                             VStack(spacing: 2) {
