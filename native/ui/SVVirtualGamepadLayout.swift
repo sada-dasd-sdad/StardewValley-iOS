@@ -399,15 +399,19 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：只放本整合包（邪恶小咬吃雪饼）里实际带热键功能的模组
-    //   LongerFishingBar2：ShortenKey = [ / LengthenKey = ]（模组默认键位，SButton 219 / 221）
-    //   EventRepeater：EmergencySkip = LeftControl + S / ShowInfo = LeftControl + I / NormalSkip = LeftAlt + S（模组默认键位）
+    // 热键菜单条目：只放本整合包（负负得正）里实际带热键功能的模组（键位与各模组默认键位一致）
+    //   Automate：ToggleOverlay = U（切换自动化配置覆层，默认 SButton 85）
+    //   HappyBirthday：KeyBinding = O（未选生日时打开生日设置界面，默认 SButton 79）
+    //   LookupAnything：ToggleLookup = F1 / ToggleSearch = LeftShift + F1 / ScrollUp = ↑ / ScrollDown = ↓ / PageUp / PageDown（默认键位）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_lfb_short", kind: .miniButton, label: "绿条缩短", accent: .sky, action: .key(scancode: 47, keycode: 91), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_lfb_long", kind: .miniButton, label: "绿条加长", accent: .sky, action: .key(scancode: 48, keycode: 93), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_er_emergency", kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_er_showinfo", kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_er_normal", kind: .miniButton, label: "普通跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_auto_overlay", kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_hb_menu", kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_la_lookup", kind: .miniButton, label: "查询信息", accent: .sky, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_la_search", kind: .miniButton, label: "查询搜索", accent: .gold, action: .keyCombo(modScancode: 225, modKeycode: 1073742049, scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_la_scrollup", kind: .miniButton, label: "查询上滚", accent: .wood, action: .key(scancode: 82, keycode: 1073741906), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_la_scrolldown", kind: .miniButton, label: "查询下滚", accent: .wood, action: .key(scancode: 81, keycode: 1073741905), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_la_pageup", kind: .miniButton, label: "查询上页", accent: .wood, action: .key(scancode: 75, keycode: 1073741899), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_la_pagedown", kind: .miniButton, label: "查询下页", accent: .wood, action: .key(scancode: 78, keycode: 1073741902), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -547,25 +551,34 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（邪恶小咬吃雪饼）里实际带热键功能的模组模板：仅 LongerFishingBar2 + EventRepeater
+    // 本整合包（负负得正）里实际带热键功能的模组模板：Automate + HappyBirthday + LookupAnything
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（绿条缩短 / 绿条加长 / 紧急跳过 / 显示信息 / 普通跳过）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（自动化开关 / 生日设置 / 查询信息 / 查询搜索 / 查询上滚 / 查询下滚 / 查询上页 / 查询下页）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_lfb_short", title: "[ · 绿条缩短（LongerFishingBar2）", detail: "钓鱼时缩短绿色钓鱼条，每次 -0.1 倍") {
-            SVVirtualControlItem(kind: .miniButton, label: "绿条缩短", accent: .sky, action: .key(scancode: 47, keycode: 91), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_auto_overlay", title: "U · 自动化开关（Automate）", detail: "切换 Automate 的自动化配置覆层（显示机器/箱子/果树连接）") {
+            SVVirtualControlItem(kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_lfb_long", title: "] · 绿条加长（LongerFishingBar2）", detail: "钓鱼时加长绿色钓鱼条，每次 +0.1 倍") {
-            SVVirtualControlItem(kind: .miniButton, label: "绿条加长", accent: .sky, action: .key(scancode: 48, keycode: 93), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_hb_menu", title: "O · 生日设置（HappyBirthday）", detail: "还没有选择生日时，打开生日选择界面") {
+            SVVirtualControlItem(kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_er_emergency", title: "Ctrl+S · 紧急跳过（EventRepeater）", detail: "事件中强制跳过当前事件并继续游戏") {
-            SVVirtualControlItem(kind: .miniButton, label: "紧急跳过", accent: .coral, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_la_lookup", title: "F1 · 查询信息（LookupAnything）", detail: "查询指针/点击位置目标的详细信息") {
+            SVVirtualControlItem(kind: .miniButton, label: "查询信息", accent: .sky, action: .key(scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_er_showinfo", title: "Ctrl+I · 显示信息（EventRepeater）", detail: "开关 EventRepeater 的 HUD 提示消息") {
-            SVVirtualControlItem(kind: .miniButton, label: "显示信息", accent: .gold, action: .keyCombo(modScancode: 224, modKeycode: 1073742048, scancode: 12, keycode: 105), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_la_search", title: "Shift+F1 · 查询搜索（LookupAnything）", detail: "打开查询搜索框，搜索任意游戏内容") {
+            SVVirtualControlItem(kind: .miniButton, label: "查询搜索", accent: .gold, action: .keyCombo(modScancode: 225, modKeycode: 1073742049, scancode: 58, keycode: 1073741882), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_er_normal", title: "Alt+S · 普通跳过（EventRepeater）", detail: "中断当前事件并临时标记为已看，可再次触发") {
-            SVVirtualControlItem(kind: .miniButton, label: "普通跳过", accent: .wood, action: .keyCombo(modScancode: 226, modKeycode: 1073742050, scancode: 22, keycode: 115), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_la_scrollup", title: "↑ · 查询上滚（LookupAnything）", detail: "查询窗口内容向上滚动") {
+            SVVirtualControlItem(kind: .miniButton, label: "查询上滚", accent: .wood, action: .key(scancode: 82, keycode: 1073741906), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_la_scrolldown", title: "↓ · 查询下滚（LookupAnything）", detail: "查询窗口内容向下滚动") {
+            SVVirtualControlItem(kind: .miniButton, label: "查询下滚", accent: .wood, action: .key(scancode: 81, keycode: 1073741905), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_la_pageup", title: "PageUp · 查询上页（LookupAnything）", detail: "查询窗口内容向上翻一页") {
+            SVVirtualControlItem(kind: .miniButton, label: "查询上页", accent: .wood, action: .key(scancode: 75, keycode: 1073741899), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_la_pagedown", title: "PageDown · 查询下页（LookupAnything）", detail: "查询窗口内容向下翻一页") {
+            SVVirtualControlItem(kind: .miniButton, label: "查询下页", accent: .wood, action: .key(scancode: 78, keycode: 1073741902), normX: 0.5, normY: 0.45)
         },
     ]
 }
