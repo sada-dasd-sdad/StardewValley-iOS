@@ -399,14 +399,11 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：本整合包（早东芝）里真正带功能热键的模组
-    //   InfiniteRomanceExpansion：MenuKey = F8（SButton 119，打开剧情菜单）
-    //   SpouseDiaryAI：OpenDiaryKey = J（SButton 74，打开配偶日记）
-    //   SpouseHelper：MenuKey = P（打开配偶帮手菜单）
+    // 热键菜单条目：本整合包（Sorika-7023）里真正带功能热键的模组
+    //   SDV-Radiance：TunerKey = F6（实时调色器）/ ToggleKey = F7（特效总开关）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_ire_menu", kind: .miniButton, label: "无限剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_sdai_diary", kind: .miniButton, label: "配偶日记", accent: .sky, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_sh_menu", kind: .miniButton, label: "配偶帮手", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_rad_tuner", kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_rad_toggle", kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -546,19 +543,16 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（早东芝）里真正带功能热键的模组模板：InfiniteRomanceExpansion + SpouseDiaryAI + SpouseHelper
+    // 本整合包（Sorika-7023）里真正带功能热键的模组模板：SDV-Radiance
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（无限剧情 / 配偶日记 / 配偶帮手）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（调色器 / 光影开关）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_ire_menu", title: "F8 · 无限剧情（无限配偶剧情拓展）", detail: "打开配偶剧情事件菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "无限剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_rad_tuner", title: "F6 · 调色器（SDV-Radiance）", detail: "打开实时调色器叠加层，边看画面边调光影") {
+            SVVirtualControlItem(kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_sdai_diary", title: "J · 配偶日记（Spouse Diary AI）", detail: "打开配偶日记") {
-            SVVirtualControlItem(kind: .miniButton, label: "配偶日记", accent: .sky, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_sh_menu", title: "P · 配偶帮手（Spouse Helper）", detail: "打开配偶帮手菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "配偶帮手", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_rad_toggle", title: "F7 · 光影开关（SDV-Radiance）", detail: "即时开启/关闭整套光影后处理，方便对比") {
+            SVVirtualControlItem(kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45)
         },
     ]
 }
