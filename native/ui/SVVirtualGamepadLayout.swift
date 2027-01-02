@@ -399,10 +399,14 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：本整合包（tb899086455）只保留「拖拉机」这一个热键
-    //   Tractor Mod：SummonTractor / DismissTractor = Backspace（召唤/收回拖拉机，默认 SButton 8）
+    // 热键菜单条目：本整合包（早东芝）里真正带功能热键的模组
+    //   InfiniteRomanceExpansion：MenuKey = F8（SButton 119，打开剧情菜单）
+    //   SpouseDiaryAI：OpenDiaryKey = J（SButton 74，打开配偶日记）
+    //   SpouseHelper：MenuKey = P（打开配偶帮手菜单）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_tractor", kind: .miniButton, label: "拖拉机", accent: .green, action: .key(scancode: 42, keycode: 8), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ire_menu", kind: .miniButton, label: "无限剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_sdai_diary", kind: .miniButton, label: "配偶日记", accent: .sky, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_sh_menu", kind: .miniButton, label: "配偶帮手", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -542,13 +546,19 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（tb899086455）只保留「拖拉机」热键（Tractor Mod，Backspace）
+    // 本整合包（早东芝）里真正带功能热键的模组模板：InfiniteRomanceExpansion + SpouseDiaryAI + SpouseHelper
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（拖拉机）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（无限剧情 / 配偶日记 / 配偶帮手）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_tractor", title: "Backspace · 拖拉机（Tractor Mod）", detail: "召唤/收回拖拉机") {
-            SVVirtualControlItem(kind: .miniButton, label: "拖拉机", accent: .green, action: .key(scancode: 42, keycode: 8), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ire_menu", title: "F8 · 无限剧情（无限配偶剧情拓展）", detail: "打开配偶剧情事件菜单") {
+            SVVirtualControlItem(kind: .miniButton, label: "无限剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_sdai_diary", title: "J · 配偶日记（Spouse Diary AI）", detail: "打开配偶日记") {
+            SVVirtualControlItem(kind: .miniButton, label: "配偶日记", accent: .sky, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_sh_menu", title: "P · 配偶帮手（Spouse Helper）", detail: "打开配偶帮手菜单") {
+            SVVirtualControlItem(kind: .miniButton, label: "配偶帮手", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45)
         },
     ]
 }
