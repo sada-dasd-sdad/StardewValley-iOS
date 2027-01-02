@@ -399,18 +399,10 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：本整合包（宝来）里真正带功能热键的模组
-    //   SDV-Radiance：TunerKey = F6（实时调色器）/ ToggleKey = F7（特效总开关）
-    //   NPCMapLocations：MenuKey = F8（地图菜单，原 Tab 与工具栏切换冲突已改 F8）
-    //     MinimapToggleKey = N（原 OemPipe 键换成字母键）/ TooltipKey = Space
-    //   HappyBirthday：KeyBinding = O（未选生日时打开生日选择界面）
+    // 热键菜单条目：本整合包（汤姆的绘画日记）里真正带功能热键的模组
+    //   Automate：ToggleOverlay = U（自动化配置覆层开关，默认 SButton 85）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_rad_tuner", kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_rad_toggle", kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_map_menu", kind: .miniButton, label: "地图菜单", accent: .gold, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_map_minimap", kind: .miniButton, label: "小地图开关", accent: .green, action: .key(scancode: 17, keycode: 110), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_map_tooltip", kind: .miniButton, label: "地图提示", accent: .gold, action: .key(scancode: 44, keycode: 32), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_hb_menu", kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_auto_overlay", kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -550,28 +542,13 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（宝来）里真正带功能热键的模组模板：SDV-Radiance + NPCMapLocations + HappyBirthday
+    // 本整合包（汤姆的绘画日记）里真正带功能热键的模组模板：Automate
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（调色器 / 光影开关 / 地图菜单 / 小地图开关 / 地图提示 / 生日设置）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（自动化开关）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_rad_tuner", title: "F6 · 调色器（SDV-Radiance）", detail: "打开实时调色器叠加层，边看画面边调光影") {
-            SVVirtualControlItem(kind: .miniButton, label: "调色器", accent: .sky, action: .key(scancode: 63, keycode: 1073741887), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_rad_toggle", title: "F7 · 光影开关（SDV-Radiance）", detail: "即时开启/关闭整套光影后处理，方便对比") {
-            SVVirtualControlItem(kind: .miniButton, label: "光影开关", accent: .lavender, action: .key(scancode: 64, keycode: 1073741888), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_map_menu", title: "F8 · 地图菜单（NPCMapLocations）", detail: "打开地图页并进入 NPCMapLocations 的设置（原 Tab 键已让出）") {
-            SVVirtualControlItem(kind: .miniButton, label: "地图菜单", accent: .gold, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_map_minimap", title: "N · 小地图开关（NPCMapLocations）", detail: "显示/隐藏屏幕上的小地图") {
-            SVVirtualControlItem(kind: .miniButton, label: "小地图开关", accent: .green, action: .key(scancode: 17, keycode: 110), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_map_tooltip", title: "Space · 地图提示（NPCMapLocations）", detail: "在地图界面循环切换 NPC 名字提示模式") {
-            SVVirtualControlItem(kind: .miniButton, label: "地图提示", accent: .gold, action: .key(scancode: 44, keycode: 32), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_hb_menu", title: "O · 生日设置（HappyBirthday）", detail: "还没有选择生日时，打开生日选择界面") {
-            SVVirtualControlItem(kind: .miniButton, label: "生日设置", accent: .coral, action: .key(scancode: 18, keycode: 111), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_auto_overlay", title: "U · 自动化开关（Automate）", detail: "切换 Automate 的自动化配置覆层（显示机器/箱子/果树连接）") {
+            SVVirtualControlItem(kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45)
         },
     ]
 }
