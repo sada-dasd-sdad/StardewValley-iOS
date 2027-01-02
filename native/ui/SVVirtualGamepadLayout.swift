@@ -399,15 +399,10 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：本整合包（tb899086455）里真正带功能热键的模组
+    // 热键菜单条目：本整合包（tb899086455）只保留「拖拉机」这一个热键
     //   Tractor Mod：SummonTractor / DismissTractor = Backspace（召唤/收回拖拉机，默认 SButton 8）
-    //   UIInfoSuite2：OpenCalendarKeybind = B / OpenQuestBoardKeybind = H
-    //   Farmhouse Floors：OpenSettingsKey = F5（默认 T 与游戏聊天键冲突，已改 F5）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
         SVVirtualControlItem(id: "hk_tractor", kind: .miniButton, label: "拖拉机", accent: .green, action: .key(scancode: 42, keycode: 8), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_ui_calendar", kind: .miniButton, label: "日历", accent: .gold, action: .key(scancode: 5, keycode: 98), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_ui_quest", kind: .miniButton, label: "任务板", accent: .gold, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45),
-        SVVirtualControlItem(id: "hk_ff_settings", kind: .miniButton, label: "地板设置", accent: .sky, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -547,22 +542,13 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（tb899086455）里真正带功能热键的模组模板：Tractor Mod + UIInfoSuite2 + Farmhouse Floors
+    // 本整合包（tb899086455）只保留「拖拉机」热键（Tractor Mod，Backspace）
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（拖拉机 / 日历 / 任务板 / 地板设置）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（拖拉机）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
         SVControlTemplate(id: "tpl_tractor", title: "Backspace · 拖拉机（Tractor Mod）", detail: "召唤/收回拖拉机") {
             SVVirtualControlItem(kind: .miniButton, label: "拖拉机", accent: .green, action: .key(scancode: 42, keycode: 8), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_ui_calendar", title: "B · 日历（UIInfoSuite2）", detail: "打开日历界面") {
-            SVVirtualControlItem(kind: .miniButton, label: "日历", accent: .gold, action: .key(scancode: 5, keycode: 98), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_ui_quest", title: "H · 任务板（UIInfoSuite2）", detail: "打开任务板/公告栏") {
-            SVVirtualControlItem(kind: .miniButton, label: "任务板", accent: .gold, action: .key(scancode: 11, keycode: 104), normX: 0.5, normY: 0.45)
-        },
-        SVControlTemplate(id: "tpl_ff_settings", title: "F5 · 地板设置（Farmhouse Floors）", detail: "打开农舍地板设置菜单") {
-            SVVirtualControlItem(kind: .miniButton, label: "地板设置", accent: .sky, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45)
         },
     ]
 }
