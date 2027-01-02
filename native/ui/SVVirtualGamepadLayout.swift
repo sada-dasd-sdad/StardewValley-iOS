@@ -399,10 +399,16 @@ enum SVLayoutPreset: Int, CaseIterable, Identifiable {
     // 热键菜单按钮（点击打开热键菜单；长按进入布局编辑可拖动）
     static let hotkeyMenuControl = SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.045, normY: 0.30)
 
-    // 热键菜单条目：本整合包（汤姆的绘画日记）里真正带功能热键的模组
-    //   Automate：ToggleOverlay = U（自动化配置覆层开关，默认 SButton 85）
+    // 热键菜单条目：本整合包（Penny）里真正带功能热键的模组
+    //   InfiniteRomanceExpansion：MenuKey = F8（事件指定菜单）
+    //   SpouseDiaryAI：OpenDiaryKey = J（配偶日记）
+    //   SpouseHelper：MenuKey = P（配偶帮手菜单）
+    //   GenericModConfigMenu：OpenMenuKey = F5（写入 config.json；打开全部模组设置，含各 AI 模组的 API 设置）
     static let muyeHotkeyControls: [SVVirtualControlItem] = [
-        SVVirtualControlItem(id: "hk_auto_overlay", kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ire_menu", kind: .miniButton, label: "无限剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_sdai_diary", kind: .miniButton, label: "配偶日记", accent: .sky, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_sh_menu", kind: .miniButton, label: "配偶帮手", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45),
+        SVVirtualControlItem(id: "hk_ai_settings", kind: .miniButton, label: "AI设置", accent: .lavender, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45),
     ]
 
 }
@@ -542,13 +548,22 @@ enum SVKeyCatalog {
         },
     ]
 
-    // 本整合包（汤姆的绘画日记）里真正带功能热键的模组模板：Automate
+    // 本整合包（Penny）里真正带功能热键的模组模板：无限配偶剧情拓展 + 配偶日记 + 配偶帮手 + AI 设置
     static let modHotkeyTemplates: [SVControlTemplate] = [
-        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（自动化开关）") {
+        SVControlTemplate(id: "tpl_hotkey_menu", title: "热键菜单", detail: "点击打开热键菜单（无限剧情 / 配偶日记 / 配偶帮手 / AI设置）") {
             SVVirtualControlItem(id: "hotkey_menu", kind: .miniButton, label: "热键", accent: .gold, action: .hotkeyMenu, normX: 0.5, normY: 0.45)
         },
-        SVControlTemplate(id: "tpl_auto_overlay", title: "U · 自动化开关（Automate）", detail: "切换 Automate 的自动化配置覆层（显示机器/箱子/果树连接）") {
-            SVVirtualControlItem(kind: .miniButton, label: "自动化开关", accent: .gold, action: .key(scancode: 24, keycode: 117), normX: 0.5, normY: 0.45)
+        SVControlTemplate(id: "tpl_ire_menu", title: "F8 · 无限剧情（无限配偶剧情拓展）", detail: "打开配偶剧情事件菜单") {
+            SVVirtualControlItem(kind: .miniButton, label: "无限剧情", accent: .coral, action: .key(scancode: 65, keycode: 1073741889), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_sdai_diary", title: "J · 配偶日记（Spouse Diary AI）", detail: "打开配偶日记") {
+            SVVirtualControlItem(kind: .miniButton, label: "配偶日记", accent: .sky, action: .key(scancode: 13, keycode: 106), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_sh_menu", title: "P · 配偶帮手（Spouse Helper）", detail: "打开配偶帮手菜单") {
+            SVVirtualControlItem(kind: .miniButton, label: "配偶帮手", accent: .gold, action: .key(scancode: 19, keycode: 112), normX: 0.5, normY: 0.45)
+        },
+        SVControlTemplate(id: "tpl_ai_settings", title: "F5 · AI设置（Generic Mod Config Menu）", detail: "打开模组设置菜单，配置 AI 接口地址 / 密钥 / 模型等") {
+            SVVirtualControlItem(kind: .miniButton, label: "AI设置", accent: .lavender, action: .key(scancode: 62, keycode: 1073741886), normX: 0.5, normY: 0.45)
         },
     ]
 }
